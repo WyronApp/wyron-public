@@ -8,13 +8,93 @@
         "description": "API documentation for Wyron Panel",
         "title": "Wyron Panel API",
         "contact": {},
-        "version": "1.0"
+        "version": "2.0"
     },
     "basePath": "/api",
     "paths": {
-        "/auth/create-admin": {
-            "post": {
-                "description": "Create a new admin account. Only accessible from console.",
+        "/auth/accounts": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "List panel accounts",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.AccountsResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/auth.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/accounts/{username}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Delete a reseller login while preserving attributed users and history",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Reseller username",
+                        "name": "username",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Typed confirmation and user retention choice",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.DeleteAccountRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.CreateAdminResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/auth.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "consumes": [
                     "application/json"
                 ],
@@ -24,7 +104,107 @@
                 "tags": [
                     "auth"
                 ],
-                "summary": "Create new admin (internal only)",
+                "summary": "Edit a reseller account",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Account username",
+                        "name": "username",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Account changes",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.UpdateAccountRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.CreateAdminResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/auth.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/auth.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/managers.QuotaImpact"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/accounts/{username}/reset-quota": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Reset the reseller quota counter while preserving usage history",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Reseller username",
+                        "name": "username",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.CreateAdminResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/auth.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/create-admin": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Creates a reseller without permissions.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Create a panel account",
                 "parameters": [
                     {
                         "description": "Admin info",
@@ -60,7 +240,7 @@
         },
         "/auth/login": {
             "post": {
-                "description": "Authenticate admin and receive JWT token",
+                "description": "Authenticate admin and receive a session token",
                 "consumes": [
                     "application/json"
                 ],
@@ -106,7 +286,12 @@
         },
         "/auth/logout": {
             "post": {
-                "description": "Clears authentication cookie",
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Revokes the session and clears the authentication cookie",
                 "produces": [
                     "application/json"
                 ],
@@ -126,6 +311,11 @@
         },
         "/auth/me": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "Returns authenticated user from request context",
                 "produces": [
                     "application/json"
@@ -145,6 +335,662 @@
                         "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/auth.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/password": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Change the signed-in reseller password",
+                "parameters": [
+                    {
+                        "description": "Current and new password",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.ChangePasswordRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.CreateAdminResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/auth.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/permissions": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Replace a reseller's permissions from the console",
+                "parameters": [
+                    {
+                        "description": "Reseller permissions",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/auth.SetPermissionsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/auth.CreateAdminResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/auth.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/auth.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/nodes": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "List registered nodes and session status.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "nodes"
+                ],
+                "summary": "List Nodes",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.ListNodesResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Issue a single-use enrollment token.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "nodes"
+                ],
+                "summary": "Issue Node",
+                "parameters": [
+                    {
+                        "description": "Request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.IssueNodeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.NodeInviteResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/nodes/tls": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "nodes"
+                ],
+                "summary": "Get Linux Node TLS settings",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.NodeTLSStatus"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "nodes"
+                ],
+                "summary": "Configure Linux Node control TLS",
+                "parameters": [
+                    {
+                        "description": "Node listener TLS settings",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.NodeTLSInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.NodeTLSStatus"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/nodes/{id}/adopt": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Apply the exact reviewed adoption plan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "nodes"
+                ],
+                "summary": "Adopt Node",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Access Server identity",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.NodePlan"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.NodeResultResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/nodes/{id}/inventory": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Read live interface inventory or discover eligible interfaces.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "nodes"
+                ],
+                "summary": "Node Inventory",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Access Server identity",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "List eligible interface identities",
+                        "name": "discover",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.NodeResultResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/nodes/{id}/preview": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Validate peer mappings and return the adoption preview digest.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "nodes"
+                ],
+                "summary": "Preview Node",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Access Server identity",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.NodePlan"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.NodeResultResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/nodes/{id}/renew": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Replace an enrollment token and disconnect the previous session.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "nodes"
+                ],
+                "summary": "Renew Node",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Access Server identity",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.NodeInviteResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/nodes/{id}/revoke": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Revoke the node identity and close its session.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "nodes"
+                ],
+                "summary": "Revoke Node",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Node ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.RevokeNodeResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
                         }
                     }
                 }
@@ -225,6 +1071,33 @@
                         "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/servers/resources": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "servers"
+                ],
+                "summary": "Server CPU and memory",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "$ref": "#/definitions/server.ResourceSample"
+                            }
                         }
                     }
                 }
@@ -454,6 +1327,129 @@
                 }
             }
         },
+        "/servers/{id}/interfaces/{name}/mirrors": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "servers"
+                ],
+                "summary": "Provision an interface mirror on another access server",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Source server ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Source interface name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Mirror target",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.AddMirrorRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/servers/{id}/interfaces/{name}/mirrors/{target}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "servers"
+                ],
+                "summary": "Queue removal of an interface mirror",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Source server ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Source interface name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Mirror target server ID",
+                        "name": "target",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
         "/sub/{token}": {
             "get": {
                 "description": "Returns user subscription details using token (public endpoint)",
@@ -477,7 +1473,7 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/commons.UserResponse"
+                            "$ref": "#/definitions/user.SubscriptionResponse"
                         }
                     },
                     "400": {
@@ -494,6 +1490,321 @@
                     },
                     "500": {
                         "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/tools/interface-backups": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "tools"
+                ],
+                "summary": "List interface backup metadata",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/models.InterfaceBackup"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "tools"
+                ],
+                "summary": "Back up a managed interface key",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/commons.OkRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/tools/interface-backups/{id}/export": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/octet-stream"
+                ],
+                "tags": [
+                    "tools"
+                ],
+                "summary": "Download a WireGuard interface configuration over HTTPS",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Backup ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Export settings",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.InterfaceExport"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    }
+                }
+            }
+        },
+        "/tools/logs": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "tools"
+                ],
+                "summary": "Search panel log events",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Date in YYYY-MM-DD format",
+                        "name": "date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Case-insensitive text",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Log level",
+                        "name": "level",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Inclusive server time HH:MM",
+                        "name": "from_time",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exclusive server time HH:MM",
+                        "name": "until_time",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/panellog.Event"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/tools/revive": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "tools"
+                ],
+                "summary": "Revive missing peers",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/user.ReviveReport"
+                        }
+                    }
+                }
+            }
+        },
+        "/tools/status": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "tools"
+                ],
+                "summary": "Panel and peer recovery status",
+                "responses": {}
+            }
+        },
+        "/tools/usage": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "tools"
+                ],
+                "summary": "Query historical usage",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Inclusive RFC3339 start",
+                        "name": "from",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exclusive RFC3339 end",
+                        "name": "until",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Reseller or admin username",
+                        "name": "admin",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Server ID",
+                        "name": "server",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Interface name",
+                        "name": "interface",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Group by account",
+                        "name": "by_admin",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Group by server",
+                        "name": "by_server",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Group by interface",
+                        "name": "by_interface",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/tools.UsageHistoryResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/user-access-options": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "List server and interface names for user provisioning",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.AccessOptionsResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/commons.ErrRes"
                         }
@@ -552,7 +1863,7 @@
                         "type": "integer",
                         "default": 50,
                         "example": 25,
-                        "description": "Maximum number of users to return (max 100)",
+                        "description": "Maximum number of users to return",
                         "name": "limit",
                         "in": "query"
                     },
@@ -568,7 +1879,9 @@
                         "enum": [
                             "created_at",
                             "usage",
-                            "user_key"
+                            "last_connected_at",
+                            "user_key",
+                            "expires_at"
                         ],
                         "type": "string",
                         "default": "created_at",
@@ -587,6 +1900,12 @@
                         "example": "desc",
                         "description": "Sort order",
                         "name": "order",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Owner-only filter by creator username",
+                        "name": "owner",
                         "in": "query"
                     }
                 ],
@@ -673,6 +1992,51 @@
                 }
             }
         },
+        "/users/clone-interface": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "With require_empty_target, report when confirmation is needed before writing to an occupied destination.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Clone interface users",
+                "parameters": [
+                    {
+                        "description": "Source and destination",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/user.CloneInterfaceUsersRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/user.CloneInterfaceUsersResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
         "/users/metrics": {
             "get": {
                 "security": [
@@ -700,6 +2064,36 @@
                     },
                     "500": {
                         "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/owners": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "List panel account names for the owner filter",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/user.OwnerOptions"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/commons.ErrRes"
                         }
@@ -952,7 +2346,7 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/user.EnableUserResponse"
+                            "$ref": "#/definitions/commons.OkRes"
                         }
                     },
                     "404": {
@@ -1028,9 +2422,6 @@
                     }
                 ],
                 "description": "Regenerates (revokes) the subscription token for a user",
-                "consumes": [
-                    "application/json"
-                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1040,13 +2431,12 @@
                 "summary": "Revoke subscription token",
                 "parameters": [
                     {
-                        "description": "User key",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/user.RevokeSubTokenRequest"
-                        }
+                        "type": "string",
+                        "example": "user123",
+                        "description": "User Key",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -1079,6 +2469,71 @@
         }
     },
     "definitions": {
+        "agent.Scope": {
+            "type": "object",
+            "properties": {
+                "interface": {
+                    "type": "string"
+                },
+                "nodeID": {
+                    "type": "string"
+                },
+                "publicKey": {
+                    "type": "string"
+                }
+            }
+        },
+        "auth.AccountUsage": {
+            "type": "object",
+            "properties": {
+                "charged": {
+                    "type": "integer"
+                },
+                "quota_used": {
+                    "type": "integer"
+                },
+                "raw": {
+                    "type": "integer"
+                }
+            }
+        },
+        "auth.AccountsResponse": {
+            "type": "object",
+            "properties": {
+                "accounts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.Admin"
+                    }
+                },
+                "ok": {
+                    "type": "boolean"
+                },
+                "permissions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "usage": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/auth.AccountUsage"
+                    }
+                }
+            }
+        },
+        "auth.ChangePasswordRequest": {
+            "type": "object",
+            "properties": {
+                "current_password": {
+                    "type": "string"
+                },
+                "new_password": {
+                    "type": "string"
+                }
+            }
+        },
         "auth.CreateAdminRequest": {
             "type": "object",
             "required": [
@@ -1100,6 +2555,17 @@
             "type": "object",
             "properties": {
                 "ok": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "auth.DeleteAccountRequest": {
+            "type": "object",
+            "properties": {
+                "confirmation": {
+                    "type": "string"
+                },
+                "delete_users": {
                     "type": "boolean"
                 }
             }
@@ -1148,11 +2614,60 @@
         "auth.MeResponse": {
             "type": "object",
             "properties": {
+                "full_access": {
+                    "type": "boolean"
+                },
                 "ok": {
                     "type": "boolean"
                 },
+                "owner": {
+                    "type": "boolean"
+                },
+                "permissions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "user": {
                     "type": "string"
+                }
+            }
+        },
+        "auth.SetPermissionsRequest": {
+            "type": "object",
+            "properties": {
+                "permissions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "auth.UpdateAccountRequest": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "confirm_quota_impact": {
+                    "type": "boolean"
+                },
+                "password": {
+                    "type": "string"
+                },
+                "permissions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "traffic_policy": {
+                    "$ref": "#/definitions/models.TrafficPolicy"
                 }
             }
         },
@@ -1190,7 +2705,90 @@
                     "example": true
                 },
                 "result": {
-                    "$ref": "#/definitions/service.UserDetails"
+                    "$ref": "#/definitions/user.Details"
+                }
+            }
+        },
+        "github_com_oAwake_wyron-panel_internal_node_proto.Peer": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "disabled": {
+                    "type": "boolean"
+                },
+                "last_handshake": {
+                    "type": "integer"
+                },
+                "public_key": {
+                    "type": "string"
+                },
+                "rx": {
+                    "type": "integer"
+                },
+                "tx": {
+                    "type": "integer"
+                },
+                "user_key": {
+                    "type": "string"
+                }
+            }
+        },
+        "managers.QuotaImpact": {
+            "type": "object",
+            "properties": {
+                "allocated": {
+                    "type": "integer"
+                },
+                "consumed": {
+                    "type": "integer"
+                },
+                "users": {
+                    "type": "integer"
+                }
+            }
+        },
+        "models.Admin": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "created_at": {
+                    "type": "integer"
+                },
+                "permissions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "reseller": {
+                    "type": "boolean"
+                },
+                "traffic_policy": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.InterfaceBackup": {
+            "type": "object",
+            "properties": {
+                "device_mtu": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "interface": {
+                    "$ref": "#/definitions/models.WireGuardInterface"
+                },
+                "server_id": {
+                    "type": "string"
                 }
             }
         },
@@ -1200,10 +2798,31 @@
                 "allowed_address": {
                     "type": "string"
                 },
+                "dns": {
+                    "type": "string"
+                },
+                "endpoint_address": {
+                    "type": "string"
+                },
                 "interface": {
                     "type": "string"
                 },
+                "interface_display_name": {
+                    "type": "string"
+                },
+                "interface_public_key": {
+                    "type": "string"
+                },
+                "mtu": {
+                    "type": "integer"
+                },
+                "persistent_keepalive": {
+                    "type": "integer"
+                },
                 "private_key": {
+                    "type": "string"
+                },
+                "server_display_name": {
                     "type": "string"
                 },
                 "server_id": {
@@ -1229,10 +2848,91 @@
                         "$ref": "#/definitions/models.WireGuardInterface"
                     }
                 },
+                "kind": {
+                    "type": "string"
+                },
                 "name": {
                     "type": "string"
                 },
+                "node_status": {
+                    "type": "string"
+                },
                 "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.TrafficPolicy": {
+            "type": "object",
+            "properties": {
+                "block_mirrors": {
+                    "type": "boolean"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "limit": {
+                    "type": "integer"
+                },
+                "paused": {
+                    "type": "boolean"
+                },
+                "reset_at": {
+                    "type": "string"
+                },
+                "reset_bytes": {
+                    "type": "integer"
+                },
+                "rules": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.TrafficRule"
+                    }
+                },
+                "until": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.TrafficRule": {
+            "type": "object",
+            "properties": {
+                "block": {
+                    "type": "string"
+                },
+                "factor": {
+                    "type": "integer"
+                },
+                "interface": {
+                    "type": "string"
+                },
+                "server": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.UsageEvent": {
+            "type": "object",
+            "properties": {
+                "admin": {
+                    "type": "string"
+                },
+                "at": {
+                    "type": "string"
+                },
+                "bytes": {
+                    "type": "integer"
+                },
+                "charged": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "interface": {
+                    "type": "string"
+                },
+                "server": {
                     "type": "string"
                 }
             }
@@ -1252,8 +2952,23 @@
                 "endpoint": {
                     "type": "string"
                 },
+                "mirror_removing": {
+                    "type": "boolean"
+                },
+                "mirror_source_server": {
+                    "type": "string"
+                },
+                "mirror_status": {
+                    "type": "string"
+                },
+                "mtu": {
+                    "type": "integer"
+                },
                 "name": {
                     "type": "string"
+                },
+                "persistent_keepalive": {
+                    "type": "integer"
                 },
                 "port": {
                     "type": "integer"
@@ -1262,6 +2977,87 @@
                     "type": "string"
                 },
                 "subnet": {
+                    "type": "string"
+                }
+            }
+        },
+        "panellog.Event": {
+            "type": "object",
+            "properties": {
+                "level": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "server": {
+                    "type": "string"
+                },
+                "time": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.Scope": {
+            "type": "object",
+            "properties": {
+                "interface_name": {
+                    "type": "string"
+                },
+                "interface_public_key": {
+                    "type": "string"
+                },
+                "node_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.AccessInterface": {
+            "type": "object",
+            "properties": {
+                "display_name": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.AccessOption": {
+            "type": "object",
+            "properties": {
+                "display_name": {
+                    "type": "string"
+                },
+                "interfaces": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.AccessInterface"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.AccessOptionsResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.AccessOption"
+                    }
+                },
+                "ok": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "server.AddMirrorRequest": {
+            "type": "object",
+            "properties": {
+                "target_server_id": {
                     "type": "string"
                 }
             }
@@ -1276,6 +3072,54 @@
                 "ok": {
                     "type": "boolean",
                     "example": true
+                }
+            }
+        },
+        "server.InterfaceExport": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "new_key": {
+                    "type": "boolean"
+                },
+                "platform": {
+                    "type": "string"
+                },
+                "port": {
+                    "type": "integer"
+                },
+                "target_server_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.IssueNodeRequest": {
+            "type": "object",
+            "properties": {
+                "display_name": {
+                    "type": "string"
+                },
+                "server_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.ListNodesResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.NodeStatus"
+                    }
+                },
+                "ok": {
+                    "type": "boolean"
                 }
             }
         },
@@ -1294,6 +3138,216 @@
                 }
             }
         },
+        "server.NodeInvite": {
+            "type": "object",
+            "properties": {
+                "panel": {
+                    "type": "string"
+                },
+                "scope": {
+                    "$ref": "#/definitions/agent.Scope"
+                },
+                "server_id": {
+                    "type": "string"
+                },
+                "token": {
+                    "type": "string"
+                },
+                "trust_certificate": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.NodeInviteResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/server.NodeInvite"
+                },
+                "ok": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "server.NodePlan": {
+            "type": "object",
+            "properties": {
+                "display_name": {
+                    "type": "string"
+                },
+                "dns": {
+                    "type": "string"
+                },
+                "endpoint": {
+                    "type": "string"
+                },
+                "interface": {
+                    "type": "string"
+                },
+                "mapping": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_oAwake_wyron-panel_internal_node_proto.Peer"
+                    }
+                },
+                "mtu": {
+                    "type": "integer"
+                },
+                "persistent_keepalive": {
+                    "type": "integer"
+                },
+                "preview": {
+                    "type": "string"
+                },
+                "public_key": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.NodeResult": {
+            "type": "object",
+            "properties": {
+                "adopted": {
+                    "type": "boolean"
+                },
+                "capabilities": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "error": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "interfaces": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/proto.Scope"
+                    }
+                },
+                "mtu": {
+                    "type": "integer"
+                },
+                "peer_missing": {
+                    "type": "boolean"
+                },
+                "peers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_oAwake_wyron-panel_internal_node_proto.Peer"
+                    }
+                },
+                "port": {
+                    "type": "integer"
+                },
+                "preview": {
+                    "type": "string"
+                },
+                "scope": {
+                    "$ref": "#/definitions/proto.Scope"
+                },
+                "subnet": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.NodeResultResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/server.NodeResult"
+                },
+                "ok": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "server.NodeStatus": {
+            "type": "object",
+            "properties": {
+                "capabilities": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "display_name": {
+                    "type": "string"
+                },
+                "scope": {
+                    "$ref": "#/definitions/agent.Scope"
+                },
+                "server_id": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.NodeTLSInput": {
+            "type": "object",
+            "properties": {
+                "certificate": {
+                    "type": "string"
+                },
+                "hostname": {
+                    "type": "string"
+                },
+                "listen": {
+                    "type": "string"
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "private_key": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.NodeTLSStatus": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "certificate_file": {
+                    "type": "string"
+                },
+                "has_certificate": {
+                    "type": "boolean"
+                },
+                "hostname": {
+                    "type": "string"
+                },
+                "listen": {
+                    "type": "string"
+                },
+                "trust_certificate": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.ResourceSample": {
+            "type": "object",
+            "properties": {
+                "cpu_percent": {
+                    "type": "number"
+                },
+                "memory_available": {
+                    "type": "integer"
+                },
+                "memory_total": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
         "server.Response": {
             "type": "object",
             "properties": {
@@ -1303,6 +3357,14 @@
                 "ok": {
                     "type": "boolean",
                     "example": true
+                }
+            }
+        },
+        "server.RevokeNodeResponse": {
+            "type": "object",
+            "properties": {
+                "ok": {
+                    "type": "boolean"
                 }
             }
         },
@@ -1318,8 +3380,14 @@
                 "endpoint": {
                     "type": "string"
                 },
+                "mtu": {
+                    "type": "integer"
+                },
                 "name": {
                     "type": "string"
+                },
+                "persistent_keepalive": {
+                    "type": "integer"
                 }
             }
         },
@@ -1365,47 +3433,17 @@
                 }
             }
         },
-        "service.UserDetails": {
+        "tools.UsageHistoryResponse": {
             "type": "object",
             "properties": {
-                "active": {
-                    "type": "boolean"
-                },
-                "created_at": {
-                    "type": "integer"
-                },
-                "created_by": {
-                    "type": "string"
-                },
-                "duration_seconds": {
-                    "type": "integer"
-                },
-                "first_connected_at": {
-                    "type": "integer"
-                },
-                "last_connected_at": {
-                    "type": "integer"
-                },
-                "peers": {
+                "events": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/models.PeerState"
+                        "$ref": "#/definitions/models.UsageEvent"
                     }
                 },
-                "social_id": {
+                "step_seconds": {
                     "type": "integer"
-                },
-                "sub_token": {
-                    "type": "string"
-                },
-                "traffic_limit": {
-                    "type": "integer"
-                },
-                "usage": {
-                    "type": "integer"
-                },
-                "user_key": {
-                    "type": "string"
                 }
             }
         },
@@ -1428,6 +3466,77 @@
                 }
             }
         },
+        "user.CloneInterfaceUserFailure": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                },
+                "user_key": {
+                    "type": "string"
+                }
+            }
+        },
+        "user.CloneInterfaceUsersOutput": {
+            "type": "object",
+            "properties": {
+                "confirmation_required": {
+                    "type": "boolean"
+                },
+                "created": {
+                    "type": "integer"
+                },
+                "errors": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/user.CloneInterfaceUserFailure"
+                    }
+                },
+                "existing": {
+                    "type": "integer"
+                },
+                "failed": {
+                    "type": "integer"
+                },
+                "target_users": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "user.CloneInterfaceUsersRequest": {
+            "type": "object",
+            "properties": {
+                "require_empty_target": {
+                    "type": "boolean"
+                },
+                "source_interface": {
+                    "type": "string"
+                },
+                "source_server_id": {
+                    "type": "string"
+                },
+                "target_interface": {
+                    "type": "string"
+                },
+                "target_server_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "user.CloneInterfaceUsersResponse": {
+            "type": "object",
+            "properties": {
+                "ok": {
+                    "type": "boolean"
+                },
+                "result": {
+                    "$ref": "#/definitions/user.CloneInterfaceUsersOutput"
+                }
+            }
+        },
         "user.CreateUserRequest": {
             "type": "object",
             "properties": {
@@ -1435,6 +3544,12 @@
                     "description": "30 days",
                     "type": "integer",
                     "example": 2592000
+                },
+                "fixed_expires_at": {
+                    "type": "integer"
+                },
+                "on_hold_seconds": {
+                    "type": "integer"
                 },
                 "server_access": {
                     "type": "array",
@@ -1457,26 +3572,85 @@
                 }
             }
         },
+        "user.Details": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "created_at": {
+                    "type": "integer"
+                },
+                "created_by": {
+                    "type": "string"
+                },
+                "duration_seconds": {
+                    "type": "integer"
+                },
+                "first_connected_at": {
+                    "type": "integer"
+                },
+                "fixed_expires_at": {
+                    "type": "integer"
+                },
+                "hold_started_at": {
+                    "type": "integer"
+                },
+                "last_connected_at": {
+                    "type": "integer"
+                },
+                "on_hold_seconds": {
+                    "type": "integer"
+                },
+                "peers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.PeerState"
+                    }
+                },
+                "social_id": {
+                    "type": "integer"
+                },
+                "sub_token": {
+                    "type": "string"
+                },
+                "total_usage": {
+                    "type": "integer"
+                },
+                "traffic_limit": {
+                    "type": "integer"
+                },
+                "usage": {
+                    "type": "integer"
+                },
+                "user_key": {
+                    "type": "string"
+                }
+            }
+        },
         "user.EditUserRequest": {
             "type": "object",
             "properties": {
                 "duration_seconds": {
                     "type": "integer"
                 },
+                "fixed_expires_at": {
+                    "type": "integer"
+                },
+                "on_hold_seconds": {
+                    "type": "integer"
+                },
+                "server_access": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/user.AccessRequest"
+                    }
+                },
                 "social_id": {
                     "type": "integer"
                 },
                 "traffic_limit": {
                     "type": "integer"
-                }
-            }
-        },
-        "user.EnableUserResponse": {
-            "type": "object",
-            "properties": {
-                "ok": {
-                    "type": "boolean",
-                    "example": true
                 }
             }
         },
@@ -1498,7 +3672,7 @@
                 "result": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/service.UserDetails"
+                        "$ref": "#/definitions/user.Details"
                     }
                 },
                 "skip": {
@@ -1536,18 +3710,141 @@
                 }
             }
         },
-        "user.RevokeSubTokenRequest": {
+        "user.OwnerOptions": {
             "type": "object",
             "properties": {
+                "owners": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "user.ReviveReport": {
+            "type": "object",
+            "properties": {
+                "failures": {
+                    "type": "integer"
+                },
+                "finished_at": {
+                    "type": "string"
+                },
+                "restored": {
+                    "type": "integer"
+                },
+                "started_at": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string"
+                }
+            }
+        },
+        "user.SubscriptionDetails": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "created_at": {
+                    "type": "integer"
+                },
+                "created_by": {
+                    "type": "string"
+                },
+                "duration_seconds": {
+                    "type": "integer"
+                },
+                "first_connected_at": {
+                    "type": "integer"
+                },
+                "fixed_expires_at": {
+                    "type": "integer"
+                },
+                "hold_started_at": {
+                    "type": "integer"
+                },
+                "last_connected_at": {
+                    "type": "integer"
+                },
+                "on_hold_seconds": {
+                    "type": "integer"
+                },
+                "peers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/user.SubscriptionPeer"
+                    }
+                },
+                "social_id": {
+                    "type": "integer"
+                },
+                "sub_token": {
+                    "type": "string"
+                },
+                "total_usage": {
+                    "type": "integer"
+                },
+                "traffic_limit": {
+                    "type": "integer"
+                },
+                "usage": {
+                    "type": "integer"
+                },
                 "user_key": {
-                    "type": "string",
-                    "example": "user123"
+                    "type": "string"
+                }
+            }
+        },
+        "user.SubscriptionPeer": {
+            "type": "object",
+            "properties": {
+                "allowed_address": {
+                    "type": "string"
+                },
+                "dns": {
+                    "type": "string"
+                },
+                "endpoint_address": {
+                    "type": "string"
+                },
+                "interface_display_name": {
+                    "type": "string"
+                },
+                "interface_public_key": {
+                    "type": "string"
+                },
+                "mtu": {
+                    "type": "integer"
+                },
+                "persistent_keepalive": {
+                    "type": "integer"
+                },
+                "private_key": {
+                    "type": "string"
+                },
+                "server_display_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "user.SubscriptionResponse": {
+            "type": "object",
+            "properties": {
+                "ok": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "result": {
+                    "$ref": "#/definitions/user.SubscriptionDetails"
                 }
             }
         }
     },
     "securityDefinitions": {
         "BearerAuth": {
+            "description": "Send the PASETO session token as Bearer \u003ctoken\u003e.",
             "type": "apiKey",
             "name": "Authorization",
             "in": "header"

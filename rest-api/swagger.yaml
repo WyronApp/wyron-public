@@ -1,5 +1,47 @@
 basePath: /api
 definitions:
+  agent.Scope:
+    properties:
+      interface:
+        type: string
+      nodeID:
+        type: string
+      publicKey:
+        type: string
+    type: object
+  auth.AccountUsage:
+    properties:
+      charged:
+        type: integer
+      quota_used:
+        type: integer
+      raw:
+        type: integer
+    type: object
+  auth.AccountsResponse:
+    properties:
+      accounts:
+        items:
+          $ref: '#/definitions/models.Admin'
+        type: array
+      ok:
+        type: boolean
+      permissions:
+        items:
+          type: string
+        type: array
+      usage:
+        additionalProperties:
+          $ref: '#/definitions/auth.AccountUsage'
+        type: object
+    type: object
+  auth.ChangePasswordRequest:
+    properties:
+      current_password:
+        type: string
+      new_password:
+        type: string
+    type: object
   auth.CreateAdminRequest:
     properties:
       password:
@@ -15,6 +57,13 @@ definitions:
   auth.CreateAdminResponse:
     properties:
       ok:
+        type: boolean
+    type: object
+  auth.DeleteAccountRequest:
+    properties:
+      confirmation:
+        type: string
+      delete_users:
         type: boolean
     type: object
   auth.ErrorResponse:
@@ -47,10 +96,42 @@ definitions:
     type: object
   auth.MeResponse:
     properties:
+      full_access:
+        type: boolean
       ok:
         type: boolean
+      owner:
+        type: boolean
+      permissions:
+        items:
+          type: string
+        type: array
       user:
         type: string
+    type: object
+  auth.SetPermissionsRequest:
+    properties:
+      permissions:
+        items:
+          type: string
+        type: array
+      username:
+        type: string
+    type: object
+  auth.UpdateAccountRequest:
+    properties:
+      active:
+        type: boolean
+      confirm_quota_impact:
+        type: boolean
+      password:
+        type: string
+      permissions:
+        items:
+          type: string
+        type: array
+      traffic_policy:
+        $ref: '#/definitions/models.TrafficPolicy'
     type: object
   commons.ErrRes:
     properties:
@@ -76,15 +157,83 @@ definitions:
         example: true
         type: boolean
       result:
-        $ref: '#/definitions/service.UserDetails'
+        $ref: '#/definitions/user.Details'
+    type: object
+  github_com_oAwake_wyron-panel_internal_node_proto.Peer:
+    properties:
+      address:
+        type: string
+      disabled:
+        type: boolean
+      last_handshake:
+        type: integer
+      public_key:
+        type: string
+      rx:
+        type: integer
+      tx:
+        type: integer
+      user_key:
+        type: string
+    type: object
+  managers.QuotaImpact:
+    properties:
+      allocated:
+        type: integer
+      consumed:
+        type: integer
+      users:
+        type: integer
+    type: object
+  models.Admin:
+    properties:
+      active:
+        type: boolean
+      created_at:
+        type: integer
+      permissions:
+        items:
+          type: string
+        type: array
+      reseller:
+        type: boolean
+      traffic_policy:
+        type: string
+      username:
+        type: string
+    type: object
+  models.InterfaceBackup:
+    properties:
+      device_mtu:
+        type: integer
+      id:
+        type: string
+      interface:
+        $ref: '#/definitions/models.WireGuardInterface'
+      server_id:
+        type: string
     type: object
   models.PeerState:
     properties:
       allowed_address:
         type: string
+      dns:
+        type: string
+      endpoint_address:
+        type: string
       interface:
         type: string
+      interface_display_name:
+        type: string
+      interface_public_key:
+        type: string
+      mtu:
+        type: integer
+      persistent_keepalive:
+        type: integer
       private_key:
+        type: string
+      server_display_name:
         type: string
       server_id:
         type: string
@@ -101,9 +250,62 @@ definitions:
         items:
           $ref: '#/definitions/models.WireGuardInterface'
         type: array
+      kind:
+        type: string
       name:
         type: string
+      node_status:
+        type: string
       username:
+        type: string
+    type: object
+  models.TrafficPolicy:
+    properties:
+      block_mirrors:
+        type: boolean
+      from:
+        type: string
+      limit:
+        type: integer
+      paused:
+        type: boolean
+      reset_at:
+        type: string
+      reset_bytes:
+        type: integer
+      rules:
+        items:
+          $ref: '#/definitions/models.TrafficRule'
+        type: array
+      until:
+        type: string
+    type: object
+  models.TrafficRule:
+    properties:
+      block:
+        type: string
+      factor:
+        type: integer
+      interface:
+        type: string
+      server:
+        type: string
+    type: object
+  models.UsageEvent:
+    properties:
+      admin:
+        type: string
+      at:
+        type: string
+      bytes:
+        type: integer
+      charged:
+        type: integer
+      id:
+        type: string
+      interface:
+        type: string
+      server:
         type: string
     type: object
   models.WireGuardInterface:
@@ -116,13 +318,75 @@ definitions:
         type: string
       endpoint:
         type: string
+      mirror_removing:
+        type: boolean
+      mirror_source_server:
+        type: string
+      mirror_status:
+        type: string
+      mtu:
+        type: integer
       name:
         type: string
+      persistent_keepalive:
+        type: integer
       port:
         type: integer
       public_key:
         type: string
       subnet:
+        type: string
+    type: object
+  panellog.Event:
+    properties:
+      level:
+        type: string
+      message:
+        type: string
+      server:
+        type: string
+      time:
+        type: string
+    type: object
+  proto.Scope:
+    properties:
+      interface_name:
+        type: string
+      interface_public_key:
+        type: string
+      node_id:
+        type: string
+    type: object
+  server.AccessInterface:
+    properties:
+      display_name:
+        type: string
+      name:
+        type: string
+    type: object
+  server.AccessOption:
+    properties:
+      display_name:
+        type: string
+      interfaces:
+        items:
+          $ref: '#/definitions/server.AccessInterface'
+        type: array
+      name:
+        type: string
+    type: object
+  server.AccessOptionsResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/server.AccessOption'
+        type: array
+      ok:
+        type: boolean
+    type: object
+  server.AddMirrorRequest:
+    properties:
+      target_server_id:
         type: string
     type: object
   server.DeleteServerRes:
@@ -132,6 +396,37 @@ definitions:
         type: string
       ok:
         example: true
+        type: boolean
+    type: object
+  server.InterfaceExport:
+    properties:
+      address:
+        type: string
+      name:
+        type: string
+      new_key:
+        type: boolean
+      platform:
+        type: string
+      port:
+        type: integer
+      target_server_id:
+        type: string
+    type: object
+  server.IssueNodeRequest:
+    properties:
+      display_name:
+        type: string
+      server_id:
+        type: string
+    type: object
+  server.ListNodesResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/server.NodeStatus'
+        type: array
+      ok:
         type: boolean
     type: object
   server.ListResponse:
@@ -144,12 +439,154 @@ definitions:
         example: true
         type: boolean
     type: object
+  server.NodeInvite:
+    properties:
+      panel:
+        type: string
+      scope:
+        $ref: '#/definitions/agent.Scope'
+      server_id:
+        type: string
+      token:
+        type: string
+      trust_certificate:
+        type: string
+    type: object
+  server.NodeInviteResponse:
+    properties:
+      data:
+        $ref: '#/definitions/server.NodeInvite'
+      ok:
+        type: boolean
+    type: object
+  server.NodePlan:
+    properties:
+      display_name:
+        type: string
+      dns:
+        type: string
+      endpoint:
+        type: string
+      interface:
+        type: string
+      mapping:
+        items:
+          $ref: '#/definitions/github_com_oAwake_wyron-panel_internal_node_proto.Peer'
+        type: array
+      mtu:
+        type: integer
+      persistent_keepalive:
+        type: integer
+      preview:
+        type: string
+      public_key:
+        type: string
+    type: object
+  server.NodeResult:
+    properties:
+      adopted:
+        type: boolean
+      capabilities:
+        items:
+          type: string
+        type: array
+      error:
+        type: string
+      id:
+        type: string
+      interfaces:
+        items:
+          $ref: '#/definitions/proto.Scope'
+        type: array
+      mtu:
+        type: integer
+      peer_missing:
+        type: boolean
+      peers:
+        items:
+          $ref: '#/definitions/github_com_oAwake_wyron-panel_internal_node_proto.Peer'
+        type: array
+      port:
+        type: integer
+      preview:
+        type: string
+      scope:
+        $ref: '#/definitions/proto.Scope'
+      subnet:
+        type: string
+    type: object
+  server.NodeResultResponse:
+    properties:
+      data:
+        $ref: '#/definitions/server.NodeResult'
+      ok:
+        type: boolean
+    type: object
+  server.NodeStatus:
+    properties:
+      capabilities:
+        items:
+          type: string
+        type: array
+      display_name:
+        type: string
+      scope:
+        $ref: '#/definitions/agent.Scope'
+      server_id:
+        type: string
+      status:
+        type: string
+    type: object
+  server.NodeTLSInput:
+    properties:
+      certificate:
+        type: string
+      hostname:
+        type: string
+      listen:
+        type: string
+      mode:
+        type: string
+      private_key:
+        type: string
+    type: object
+  server.NodeTLSStatus:
+    properties:
+      active:
+        type: boolean
+      certificate_file:
+        type: string
+      has_certificate:
+        type: boolean
+      hostname:
+        type: string
+      listen:
+        type: string
+      trust_certificate:
+        type: string
+    type: object
+  server.ResourceSample:
+    properties:
+      cpu_percent:
+        type: number
+      memory_available:
+        type: integer
+      memory_total:
+        type: integer
+      status:
+        type: string
+    type: object
   server.Response:
     properties:
       data:
         $ref: '#/definitions/models.Server'
       ok:
         example: true
+        type: boolean
+    type: object
+  server.RevokeNodeResponse:
+    properties:
+      ok:
         type: boolean
     type: object
   server.UpdateInterfaceRequest:
@@ -160,8 +597,12 @@ definitions:
         type: string
       endpoint:
         type: string
+      mtu:
+        type: integer
       name:
         type: string
+      persistent_keepalive:
+        type: integer
     type: object
   server.UpdateServerInterfaceResponse:
     properties:
@@ -191,34 +632,14 @@ definitions:
         example: true
         type: boolean
     type: object
-  service.UserDetails:
+  tools.UsageHistoryResponse:
     properties:
-      active:
-        type: boolean
-      created_at:
-        type: integer
-      created_by:
-        type: string
-      duration_seconds:
-        type: integer
-      first_connected_at:
-        type: integer
-      last_connected_at:
-        type: integer
-      peers:
+      events:
         items:
-          $ref: '#/definitions/models.PeerState'
+          $ref: '#/definitions/models.UsageEvent'
         type: array
-      social_id:
+      step_seconds:
         type: integer
-      sub_token:
-        type: string
-      traffic_limit:
-        type: integer
-      usage:
-        type: integer
-      user_key:
-        type: string
     type: object
   user.AccessRequest:
     properties:
@@ -233,11 +654,61 @@ definitions:
         example: router-1
         type: string
     type: object
+  user.CloneInterfaceUserFailure:
+    properties:
+      error:
+        type: string
+      user_key:
+        type: string
+    type: object
+  user.CloneInterfaceUsersOutput:
+    properties:
+      confirmation_required:
+        type: boolean
+      created:
+        type: integer
+      errors:
+        items:
+          $ref: '#/definitions/user.CloneInterfaceUserFailure'
+        type: array
+      existing:
+        type: integer
+      failed:
+        type: integer
+      target_users:
+        type: integer
+      total:
+        type: integer
+    type: object
+  user.CloneInterfaceUsersRequest:
+    properties:
+      require_empty_target:
+        type: boolean
+      source_interface:
+        type: string
+      source_server_id:
+        type: string
+      target_interface:
+        type: string
+      target_server_id:
+        type: string
+    type: object
+  user.CloneInterfaceUsersResponse:
+    properties:
+      ok:
+        type: boolean
+      result:
+        $ref: '#/definitions/user.CloneInterfaceUsersOutput'
+    type: object
   user.CreateUserRequest:
     properties:
       duration_seconds:
         description: 30 days
         example: 2592000
+        type: integer
+      fixed_expires_at:
+        type: integer
+      on_hold_seconds:
         type: integer
       server_access:
         items:
@@ -254,20 +725,59 @@ definitions:
         example: user123
         type: string
     type: object
+  user.Details:
+    properties:
+      active:
+        type: boolean
+      created_at:
+        type: integer
+      created_by:
+        type: string
+      duration_seconds:
+        type: integer
+      first_connected_at:
+        type: integer
+      fixed_expires_at:
+        type: integer
+      hold_started_at:
+        type: integer
+      last_connected_at:
+        type: integer
+      on_hold_seconds:
+        type: integer
+      peers:
+        items:
+          $ref: '#/definitions/models.PeerState'
+        type: array
+      social_id:
+        type: integer
+      sub_token:
+        type: string
+      total_usage:
+        type: integer
+      traffic_limit:
+        type: integer
+      usage:
+        type: integer
+      user_key:
+        type: string
+    type: object
   user.EditUserRequest:
     properties:
       duration_seconds:
         type: integer
+      fixed_expires_at:
+        type: integer
+      on_hold_seconds:
+        type: integer
+      server_access:
+        items:
+          $ref: '#/definitions/user.AccessRequest'
+        type: array
       social_id:
         type: integer
       traffic_limit:
         type: integer
-    type: object
-  user.EnableUserResponse:
-    properties:
-      ok:
-        example: true
-        type: boolean
     type: object
   user.ListUsersResponse:
     properties:
@@ -282,7 +792,7 @@ definitions:
         type: boolean
       result:
         items:
-          $ref: '#/definitions/service.UserDetails'
+          $ref: '#/definitions/user.Details'
         type: array
       skip:
         example: 0
@@ -307,23 +817,212 @@ definitions:
       total_users:
         type: integer
     type: object
-  user.RevokeSubTokenRequest:
+  user.OwnerOptions:
     properties:
-      user_key:
-        example: user123
+      owners:
+        items:
+          type: string
+        type: array
+    type: object
+  user.ReviveReport:
+    properties:
+      failures:
+        type: integer
+      finished_at:
         type: string
+      restored:
+        type: integer
+      started_at:
+        type: string
+      state:
+        type: string
+    type: object
+  user.SubscriptionDetails:
+    properties:
+      active:
+        type: boolean
+      created_at:
+        type: integer
+      created_by:
+        type: string
+      duration_seconds:
+        type: integer
+      first_connected_at:
+        type: integer
+      fixed_expires_at:
+        type: integer
+      hold_started_at:
+        type: integer
+      last_connected_at:
+        type: integer
+      on_hold_seconds:
+        type: integer
+      peers:
+        items:
+          $ref: '#/definitions/user.SubscriptionPeer'
+        type: array
+      social_id:
+        type: integer
+      sub_token:
+        type: string
+      total_usage:
+        type: integer
+      traffic_limit:
+        type: integer
+      usage:
+        type: integer
+      user_key:
+        type: string
+    type: object
+  user.SubscriptionPeer:
+    properties:
+      allowed_address:
+        type: string
+      dns:
+        type: string
+      endpoint_address:
+        type: string
+      interface_display_name:
+        type: string
+      interface_public_key:
+        type: string
+      mtu:
+        type: integer
+      persistent_keepalive:
+        type: integer
+      private_key:
+        type: string
+      server_display_name:
+        type: string
+    type: object
+  user.SubscriptionResponse:
+    properties:
+      ok:
+        example: true
+        type: boolean
+      result:
+        $ref: '#/definitions/user.SubscriptionDetails'
     type: object
 info:
   contact: {}
   description: API documentation for Wyron Panel
   title: Wyron Panel API
-  version: "1.0"
+  version: "2.0"
 paths:
+  /auth/accounts:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.AccountsResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List panel accounts
+      tags:
+      - auth
+  /auth/accounts/{username}:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: Reseller username
+        in: path
+        name: username
+        required: true
+        type: string
+      - description: Typed confirmation and user retention choice
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.DeleteAccountRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.CreateAdminResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a reseller login while preserving attributed users and history
+      tags:
+      - auth
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Account username
+        in: path
+        name: username
+        required: true
+        type: string
+      - description: Account changes
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.UpdateAccountRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.CreateAdminResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/managers.QuotaImpact'
+      security:
+      - BearerAuth: []
+      summary: Edit a reseller account
+      tags:
+      - auth
+  /auth/accounts/{username}/reset-quota:
+    post:
+      parameters:
+      - description: Reseller username
+        in: path
+        name: username
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.CreateAdminResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Reset the reseller quota counter while preserving usage history
+      tags:
+      - auth
   /auth/create-admin:
     post:
       consumes:
       - application/json
-      description: Create a new admin account. Only accessible from console.
+      description: Creates a reseller without permissions.
       parameters:
       - description: Admin info
         in: body
@@ -346,14 +1045,16 @@ paths:
           description: Forbidden
           schema:
             $ref: '#/definitions/auth.ErrorResponse'
-      summary: Create new admin (internal only)
+      security:
+      - BearerAuth: []
+      summary: Create a panel account
       tags:
       - auth
   /auth/login:
     post:
       consumes:
       - application/json
-      description: Authenticate admin and receive JWT token
+      description: Authenticate admin and receive a session token
       parameters:
       - description: Login credentials
         in: body
@@ -381,7 +1082,7 @@ paths:
       - auth
   /auth/logout:
     post:
-      description: Clears authentication cookie
+      description: Revokes the session and clears the authentication cookie
       produces:
       - application/json
       responses:
@@ -389,6 +1090,8 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/auth.ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Logout user
       tags:
       - auth
@@ -406,9 +1109,428 @@ paths:
           description: Unauthorized
           schema:
             $ref: '#/definitions/auth.ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Get current authenticated user
       tags:
       - auth
+  /auth/password:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Current and new password
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.ChangePasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.CreateAdminResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Change the signed-in reseller password
+      tags:
+      - auth
+  /auth/permissions:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Reseller permissions
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.SetPermissionsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.CreateAdminResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Replace a reseller's permissions from the console
+      tags:
+      - auth
+  /nodes:
+    get:
+      consumes:
+      - application/json
+      description: List registered nodes and session status.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.ListNodesResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: List Nodes
+      tags:
+      - nodes
+    post:
+      consumes:
+      - application/json
+      description: Issue a single-use enrollment token.
+      parameters:
+      - description: Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/server.IssueNodeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.NodeInviteResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Issue Node
+      tags:
+      - nodes
+  /nodes/{id}/adopt:
+    post:
+      consumes:
+      - application/json
+      description: Apply the exact reviewed adoption plan.
+      parameters:
+      - description: Access Server identity
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/server.NodePlan'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.NodeResultResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Adopt Node
+      tags:
+      - nodes
+  /nodes/{id}/inventory:
+    get:
+      consumes:
+      - application/json
+      description: Read live interface inventory or discover eligible interfaces.
+      parameters:
+      - description: Access Server identity
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: List eligible interface identities
+        in: query
+        name: discover
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.NodeResultResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Node Inventory
+      tags:
+      - nodes
+  /nodes/{id}/preview:
+    post:
+      consumes:
+      - application/json
+      description: Validate peer mappings and return the adoption preview digest.
+      parameters:
+      - description: Access Server identity
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/server.NodePlan'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.NodeResultResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Preview Node
+      tags:
+      - nodes
+  /nodes/{id}/renew:
+    post:
+      consumes:
+      - application/json
+      description: Replace an enrollment token and disconnect the previous session.
+      parameters:
+      - description: Access Server identity
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.NodeInviteResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Renew Node
+      tags:
+      - nodes
+  /nodes/{id}/revoke:
+    post:
+      consumes:
+      - application/json
+      description: Revoke the node identity and close its session.
+      parameters:
+      - description: Node ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.RevokeNodeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Revoke Node
+      tags:
+      - nodes
+  /nodes/tls:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.NodeTLSStatus'
+      security:
+      - BearerAuth: []
+      summary: Get Linux Node TLS settings
+      tags:
+      - nodes
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Node listener TLS settings
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/server.NodeTLSInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.NodeTLSStatus'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Configure Linux Node control TLS
+      tags:
+      - nodes
   /servers:
     get:
       description: Retrieve all registered servers in the system
@@ -606,6 +1728,101 @@ paths:
       summary: Delete WireGuard interface from server
       tags:
       - servers
+  /servers/{id}/interfaces/{name}/mirrors:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Source server ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Source interface name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Mirror target
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/server.AddMirrorRequest'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Provision an interface mirror on another access server
+      tags:
+      - servers
+  /servers/{id}/interfaces/{name}/mirrors/{target}:
+    delete:
+      parameters:
+      - description: Source server ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Source interface name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Mirror target server ID
+        in: path
+        name: target
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Queue removal of an interface mirror
+      tags:
+      - servers
+  /servers/resources:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              $ref: '#/definitions/server.ResourceSample'
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Server CPU and memory
+      tags:
+      - servers
   /sub/{token}:
     get:
       description: Returns user subscription details using token (public endpoint)
@@ -621,7 +1838,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/commons.UserResponse'
+            $ref: '#/definitions/user.SubscriptionResponse'
         "400":
           description: Bad Request
           schema:
@@ -637,6 +1854,201 @@ paths:
       summary: Get subscription by token
       tags:
       - subscription
+  /tools/interface-backups:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.InterfaceBackup'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: List interface backup metadata
+      tags:
+      - tools
+    post:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/commons.OkRes'
+      security:
+      - BearerAuth: []
+      summary: Back up a managed interface key
+      tags:
+      - tools
+  /tools/interface-backups/{id}/export:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Backup ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Export settings
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/server.InterfaceExport'
+      produces:
+      - application/octet-stream
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      security:
+      - BearerAuth: []
+      summary: Download a WireGuard interface configuration over HTTPS
+      tags:
+      - tools
+  /tools/logs:
+    get:
+      parameters:
+      - description: Date in YYYY-MM-DD format
+        in: query
+        name: date
+        type: string
+      - description: Case-insensitive text
+        in: query
+        name: search
+        type: string
+      - description: Log level
+        in: query
+        name: level
+        type: string
+      - description: Inclusive server time HH:MM
+        in: query
+        name: from_time
+        type: string
+      - description: Exclusive server time HH:MM
+        in: query
+        name: until_time
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/panellog.Event'
+            type: array
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Search panel log events
+      tags:
+      - tools
+  /tools/revive:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/user.ReviveReport'
+      security:
+      - BearerAuth: []
+      summary: Revive missing peers
+      tags:
+      - tools
+  /tools/status:
+    get:
+      produces:
+      - application/json
+      responses: {}
+      security:
+      - BearerAuth: []
+      summary: Panel and peer recovery status
+      tags:
+      - tools
+  /tools/usage:
+    get:
+      parameters:
+      - description: Inclusive RFC3339 start
+        in: query
+        name: from
+        required: true
+        type: string
+      - description: Exclusive RFC3339 end
+        in: query
+        name: until
+        required: true
+        type: string
+      - description: Reseller or admin username
+        in: query
+        name: admin
+        type: string
+      - description: Server ID
+        in: query
+        name: server
+        type: string
+      - description: Interface name
+        in: query
+        name: interface
+        type: string
+      - description: Group by account
+        in: query
+        name: by_admin
+        type: boolean
+      - description: Group by server
+        in: query
+        name: by_server
+        type: boolean
+      - description: Group by interface
+        in: query
+        name: by_interface
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/tools.UsageHistoryResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Query historical usage
+      tags:
+      - tools
+  /user-access-options:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.AccessOptionsResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: List server and interface names for user provisioning
+      tags:
+      - users
   /users:
     get:
       consumes:
@@ -666,7 +2078,7 @@ paths:
         name: search
         type: string
       - default: 50
-        description: Maximum number of users to return (max 100)
+        description: Maximum number of users to return
         example: 25
         in: query
         name: limit
@@ -682,7 +2094,9 @@ paths:
         enum:
         - created_at
         - usage
+        - last_connected_at
         - user_key
+        - expires_at
         example: created_at
         in: query
         name: sort
@@ -695,6 +2109,10 @@ paths:
         example: desc
         in: query
         name: order
+        type: string
+      - description: Owner-only filter by creator username
+        in: query
+        name: owner
         type: string
       produces:
       - application/json
@@ -914,7 +2332,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/user.EnableUserResponse'
+            $ref: '#/definitions/commons.OkRes'
         "404":
           description: User not found
           schema:
@@ -963,16 +2381,14 @@ paths:
       - users
   /users/{id}/revoke-sub:
     post:
-      consumes:
-      - application/json
       description: Regenerates (revokes) the subscription token for a user
       parameters:
-      - description: User key
-        in: body
-        name: body
+      - description: User Key
+        example: user123
+        in: path
+        name: id
         required: true
-        schema:
-          $ref: '#/definitions/user.RevokeSubTokenRequest'
+        type: string
       produces:
       - application/json
       responses:
@@ -997,6 +2413,35 @@ paths:
       summary: Revoke subscription token
       tags:
       - users
+  /users/clone-interface:
+    post:
+      consumes:
+      - application/json
+      description: With require_empty_target, report when confirmation is needed before
+        writing to an occupied destination.
+      parameters:
+      - description: Source and destination
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/user.CloneInterfaceUsersRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/user.CloneInterfaceUsersResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Clone interface users
+      tags:
+      - users
   /users/metrics:
     get:
       consumes:
@@ -1018,11 +2463,30 @@ paths:
       summary: Get user metrics
       tags:
       - users
+  /users/owners:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/user.OwnerOptions'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: List panel account names for the owner filter
+      tags:
+      - users
 schemes:
 - http
 - https
 securityDefinitions:
   BearerAuth:
+    description: Send the PASETO session token as Bearer <token>.
     in: header
     name: Authorization
     type: apiKey

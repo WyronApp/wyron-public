@@ -1,6 +1,7 @@
+from urllib.parse import quote
 import httpx
 import grpc
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from typing import List, Optional, Dict, Any, Protocol
 import pyqrcode
 from .wyron_proto import auth_pb2
@@ -38,6 +39,11 @@ class WireGuardInterface:
     port: Optional[int] = None
     created_at: Optional[int] = None
     public_key: Optional[str] = None
+    mtu: int = 0
+    persistent_keepalive: Optional[int] = None
+    mirror_source_server: Optional[str] = None
+    mirror_status: Optional[str] = None
+    mirror_removing: bool = False
 
 
 @dataclass
@@ -48,6 +54,8 @@ class Server:
     display_name: Optional[str] = None
     created_at: Optional[int] = None
     interfaces: List[WireGuardInterface] = field(default_factory=list)
+    kind: Optional[str] = None
+    node_status: Optional[str] = None
 
 class ServerResolver(Protocol):
     def get_server(self, server_id: str) -> Server: ...
@@ -59,6 +67,13 @@ class PeerState:
     allowed_address: str
     private_key: Optional[str] = None
 
+    endpoint_address: Optional[str] = None
+    interface_public_key: Optional[str] = None
+    dns: Optional[str] = None
+    mtu: Optional[int] = None
+    persistent_keepalive: Optional[int] = None
+    server_display_name: Optional[str] = None
+    interface_display_name: Optional[str] = None
     _client: Optional[ServerResolver] = field(default=None, repr=False)
 
     def bind_client(self, client: ServerResolver):
@@ -91,24 +106,34 @@ class PeerState:
         if not self.private_key:
             raise InterfaceMissingKey("Peer private_key missing")
 
-        iface = self._resolve_iface()
+        endpoint = self.endpoint_address
+        public_key = self.interface_public_key
+        dns = self.dns
+        if not endpoint or not public_key:
+            iface = self._resolve_iface()
+            if not iface.endpoint or not iface.port or not iface.public_key:
+                raise InterfaceMissingKey("Interface endpoint or public_key missing")
+            host = f"[{iface.endpoint}]" if ":" in iface.endpoint else iface.endpoint
+            endpoint = f"{host}:{iface.port}"
+            public_key = iface.public_key
+            dns = iface.dns
 
-        if not iface.endpoint:
-            raise InterfaceMissingKey("Interface endpoint missing")
+        lines = [
+            "[Interface]",
+            f"Address = {self.allowed_address}",
+            f"PrivateKey = {self.private_key}",
+        ]
+        if dns:
+            lines.append(f"DNS = {dns}")
+        if self.mtu:
+            lines.append(f"MTU = {self.mtu}")
 
-        if not iface.public_key:
-            raise InterfaceMissingKey("Interface public_key missing")
+        lines.extend(["", "[Peer]", "AllowedIPs = 0.0.0.0/0",
+                      f"Endpoint = {endpoint}", f"PublicKey = {public_key}"])
+        if self.persistent_keepalive is not None:
+            lines.append(f"PersistentKeepalive = {self.persistent_keepalive}")
 
-        return f"""[Interface]
-    Address = {self.allowed_address}
-    DNS = {iface.dns}
-    PrivateKey = {self.private_key}
-
-[Peer]
-    AllowedIPs = 0.0.0.0/0
-    Endpoint = {iface.endpoint}:{iface.port}
-    PublicKey = {iface.public_key}
-    """
+        return "\n".join(lines) + "\n"
 
     def save_qr(self, file_path: str, scale: int = 6) -> None:
         # QR contains the config text exactly
@@ -133,6 +158,10 @@ class User:
     created_by: str
 
     peers: List[PeerState] = field(default_factory=list)
+    total_usage: int = 0
+    on_hold_seconds: int = 0
+    hold_started_at: int = 0
+    fixed_expires_at: int = 0
 
 
 # =========================================================
@@ -175,7 +204,7 @@ class WyronClient:
         )
 
         # Auto re-login on 401
-        if response.status_code == 401:
+        if response.status_code == 401 and self.token and path != "/auth/logout":
             self.login()
             response = self.session.request(
                 method,
@@ -213,17 +242,23 @@ class WyronClient:
 
     @staticmethod
     def _parse_server(s: Dict[str, Any]) -> Server:
-        interfaces = [WireGuardInterface(**iface) for iface in s.get("interfaces", [])]
+        interface_fields = {item.name for item in fields(WireGuardInterface)}
+        interfaces = [
+            WireGuardInterface(**{key: value for key, value in iface.items() if key in interface_fields})
+            for iface in (s.get("interfaces") or [])
+        ]
         s2 = dict(s)
         s2["interfaces"] = interfaces
-        return Server(**s2)
+        server_fields = {item.name for item in fields(Server)}
+        return Server(**{key: value for key, value in s2.items() if key in server_fields})
 
     @staticmethod
     def _parse_user(u: Dict[str, Any]) -> User:
-        peers = [PeerState(**peer) for peer in u.get("peers", [])]
+        peers = [PeerState(**peer) for peer in (u.get("peers") or [])]
         u2 = dict(u)
         u2["peers"] = peers
-        return User(**u2)
+        user_fields = {item.name for item in fields(User)}
+        return User(**{key: value for key, value in u2.items() if key in user_fields})
 
     # =========================================================
     # Servers
@@ -231,10 +266,10 @@ class WyronClient:
 
     def list_servers(self) -> List[Server]:
         data = self._request("GET", "/servers")
-        return [self._parse_server(s) for s in data.get("data", [])]
+        return [self._parse_server(s) for s in (data.get("data") or [])]
 
     def get_server(self, server_id: str) -> Server:
-        data = self._request("GET", f"/servers/{server_id}")
+        data = self._request("GET", f"/servers/{quote(server_id, safe='')}")
         return self._parse_server(data["data"])
 
     def create_or_update_server_raw(self, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -248,13 +283,13 @@ class WyronClient:
         return self.get_server(name)
 
     def delete_server(self, server_id: str) -> Dict[str, Any]:
-        return self._request("DELETE", f"/servers/{server_id}")
+        return self._request("DELETE", f"/servers/{quote(server_id, safe='')}")
 
     def update_interface(self, server_id: str, payload: Dict[str, Any]) -> Dict[str, Any]:
-        return self._request("POST", f"/servers/{server_id}/interfaces", json=payload)
+        return self._request("POST", f"/servers/{quote(server_id, safe='')}/interfaces", json=payload)
 
     def delete_interface(self, server_id: str, interface_name: str) -> Dict[str, Any]:
-        return self._request("DELETE", f"/servers/{server_id}/interfaces/{interface_name}")
+        return self._request("DELETE", f"/servers/{quote(server_id, safe='')}/interfaces/{quote(interface_name, safe='')}")
 
     # =========================================================
     # Users
@@ -269,6 +304,7 @@ class WyronClient:
         skip: int = 0,
         sort: str = "created_at",
         order: str = "desc",
+        owner: Optional[str] = None,
     ) -> List[User]:
         params: Dict[str, Any] = {
             "limit": limit,
@@ -283,10 +319,13 @@ class WyronClient:
         if search:
             params["search"] = search
 
+        if owner is not None:
+            params["owner"] = owner
+
         data = self._request("GET", "/users", params=params)
 
         users: List[User] = []
-        for u in data.get("result", []):
+        for u in (data.get("result") or []):
             user = self._parse_user(u)
             for peer in user.peers:
                 peer.bind_client(self)
@@ -295,7 +334,7 @@ class WyronClient:
 
 
     def get_user(self, user_id: str) -> User:
-        data = self._request("GET", f"/users/{user_id}")
+        data = self._request("GET", f"/users/{quote(user_id, safe='')}")
         user = self._parse_user(data["result"])
         if user.peers:
             for peer in user.peers:
@@ -313,23 +352,23 @@ class WyronClient:
         return user
 
     def edit_user(self, user_id: str, payload: Dict[str, Any]) -> User:
-        data = self._request("PATCH", f"/users/{user_id}", json=payload)
+        data = self._request("PATCH", f"/users/{quote(user_id, safe='')}", json=payload)
         user = self._parse_user(data["result"])
         for peer in user.peers:
             peer.bind_client(self)
         return user
 
     def delete_user(self, user_id: str) -> Dict[str, Any]:
-        return self._request("DELETE", f"/users/{user_id}")
+        return self._request("DELETE", f"/users/{quote(user_id, safe='')}")
 
     def enable_user(self, user_id: str) -> Dict[str, Any]:
-        return self._request("POST", f"/users/{user_id}/enable")
+        return self._request("POST", f"/users/{quote(user_id, safe='')}/enable")
 
     def disable_user(self, user_id: str) -> Dict[str, Any]:
-        return self._request("POST", f"/users/{user_id}/disable")
+        return self._request("POST", f"/users/{quote(user_id, safe='')}/disable")
 
     def reset_usage(self, user_id: str) -> Dict[str, Any]:
-        return self._request("POST", f"/users/{user_id}/reset-usage")
+        return self._request("POST", f"/users/{quote(user_id, safe='')}/reset-usage")
 
     def metrics(self) -> Dict[str, Any]:
         return self._request("GET", "/users/metrics")
@@ -338,7 +377,50 @@ class WyronClient:
         return self._request("GET", "/auth/me")
 
     def logout(self) -> Dict[str, Any]:
-        return self._request("POST", "/auth/logout")
+        result = self._request("POST", "/auth/logout")
+        self.token = None
+        self.session.cookies.clear()
+        return result
+
+    def create_reseller(self, username: str, password: str) -> None:
+        self._request("POST", "/auth/create-admin", json={"username": username, "password": password})
+
+    def delete_reseller(self, username: str, confirmation: str, delete_users: bool = False) -> Dict[str, Any]:
+        return self._request("DELETE", f"/auth/accounts/{quote(username, safe='')}",
+                             json={"confirmation": confirmation, "delete_users": delete_users})
+
+    def list_accounts(self) -> Dict[str, Any]:
+        return self._request("GET", "/auth/accounts")
+
+    def update_account(self, username: str, changes: Dict[str, Any]) -> Dict[str, Any]:
+        return self._request("PATCH", f"/auth/accounts/{quote(username, safe='')}", json=changes)
+
+    def change_password(self, current: str, new: str) -> None:
+        self._request("POST", "/auth/password", json={"current_password": current, "new_password": new})
+        self.token = None
+        self.session.cookies.clear()
+
+    def list_user_owners(self) -> List[str]:
+        return self._request("GET", "/users/owners")["owners"]
+
+    def usage_history(self, **filters: Any) -> Dict[str, Any]:
+        return self._request("GET", "/tools/usage", params=filters)
+
+    def panel_logs(self, **filters: Any) -> List[Dict[str, Any]]:
+        return self._request("GET", "/tools/logs", params=filters)
+
+    def reset_reseller_quota(self, username: str) -> Dict[str, Any]:
+        return self._request("POST", f"/auth/accounts/{quote(username, safe='')}/reset-quota")
+
+    def list_user_access_options(self) -> List[Dict[str, Any]]:
+        return self._request("GET", "/user-access-options")["data"]
+
+    def revoke_sub_token(self, user_id: str) -> User:
+        result = self._request("POST", f"/users/{quote(user_id, safe='')}/revoke-sub")
+        user = self._parse_user(result["result"])
+        for peer in user.peers:
+            peer.bind_client(self)
+        return user
 
 
 class WyronGrpcClient:
@@ -357,10 +439,10 @@ class WyronGrpcClient:
         self.token: Optional[str] = None
 
         options = [
-            ("grpc.keepalive_time_ms", 60000),        
-            ("grpc.keepalive_timeout_ms", 10000),       
+            ("grpc.keepalive_time_ms", 60000),
+            ("grpc.keepalive_timeout_ms", 10000),
             ("grpc.keepalive_permit_without_calls", 1),
-            ("grpc.http2.max_pings_without_data", 0), 
+            ("grpc.http2.max_pings_without_data", 0),
         ]
 
         if secure:
@@ -392,7 +474,7 @@ class WyronGrpcClient:
                 timeout=self.timeout,
             )
         except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.UNAUTHENTICATED:
+            if e.code() == grpc.StatusCode.UNAUTHENTICATED and self.token:
                 self.login()
                 return func(
                     request,
@@ -579,9 +661,35 @@ class WyronGrpcClient:
 
     def me(self) -> Dict[str, Any]:
         res = self._call(self.auth.Me, Empty())
-        return {"username": res.username}
+        return {"username": res.username, "full_access": res.full_access, "owner": res.owner,
+                "permissions": list(res.permissions)}
 
-    def create_admin(self, username: str, password: str) -> None:
+    def logout(self) -> None:
+        self.auth.Logout(Empty(), metadata=self._metadata(), timeout=self.timeout)
+        self.token = None
+
+    def revoke_sub_token(self, user_id: str) -> User:
+        response = self._call(self.user.RevokeSubToken, user_pb2.UserKeyRequest(user_key=user_id))
+        user = self._parse_user(response)
+        for peer in user.peers:
+            peer.bind_client(self)
+        return user
+
+    def list_user_access_options(self) -> List[Dict[str, Any]]:
+        response = self._call(self.user.ListAccessOptions, Empty())
+        return [
+            {
+                "name": option.name,
+                "display_name": option.display_name,
+                "interfaces": [
+                    {"name": iface.name, "display_name": iface.display_name}
+                    for iface in option.interfaces
+                ],
+            }
+            for option in response.options
+        ]
+
+    def create_reseller(self, username: str, password: str) -> None:
         self._call(self.auth.CreateAdmin, auth_pb2.CreateAdminRequest(
             username=username, password=password
         ))
@@ -619,6 +727,11 @@ class WyronGrpcClient:
                 interface=p.interface,
                 allowed_address=p.allowed_address,
                 private_key=p.private_key,
+                endpoint_address=p.endpoint_address,
+                interface_public_key=p.interface_public_key,
+                dns=p.dns,
+                mtu=p.mtu,
+                persistent_keepalive=p.persistent_keepalive if p.HasField("persistent_keepalive") else None,
             )
             for p in u.peers
         ]
@@ -630,6 +743,10 @@ class WyronGrpcClient:
             active=u.active,
             traffic_limit=u.traffic_limit,
             usage=u.usage,
+            total_usage=u.total_usage,
+            on_hold_seconds=u.on_hold_seconds,
+            hold_started_at=u.hold_started_at,
+            fixed_expires_at=u.fixed_expires_at,
             duration_seconds=u.duration_seconds,
             created_at=u.created_at,
             first_connected_at=u.first_connected_at,

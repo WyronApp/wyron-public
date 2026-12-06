@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/net/proxy"
@@ -21,6 +22,8 @@ type Client struct {
 	username string
 	password string
 	token    string
+	tokenMu  sync.RWMutex
+	loginMu  sync.Mutex
 
 	httpc   *http.Client
 	timeout time.Duration
@@ -89,12 +92,27 @@ func NewClient(baseURL, username, password, proxyURL string, timeout time.Durati
 
 func (c *Client) authHeader(req *http.Request) {
 	req.Header.Set("Content-Type", "application/json")
-	if c.token != "" {
-		req.Header.Set("Authorization", "Bearer "+c.token)
+	if token := c.getToken(); token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
 	}
 }
 
+func (c *Client) getToken() string {
+	c.tokenMu.RLock()
+	defer c.tokenMu.RUnlock()
+	return c.token
+}
+
+func (c *Client) setToken(token string) {
+	c.tokenMu.Lock()
+	defer c.tokenMu.Unlock()
+	c.token = token
+}
+
 func (c *Client) Login(ctx context.Context) error {
+	c.loginMu.Lock()
+	defer c.loginMu.Unlock()
+
 	body := map[string]any{
 		"username": c.username,
 		"password": c.password,
@@ -129,7 +147,7 @@ func (c *Client) Login(ctx context.Context) error {
 	if out.Token == "" {
 		return errors.New("login failed: token missing")
 	}
-	c.token = out.Token
+	c.setToken(out.Token)
 	return nil
 }
 
@@ -142,17 +160,17 @@ func (c *Client) requestJSON(method, path string, query url.Values, payload any,
 		full += "?" + query.Encode()
 	}
 
-	var body io.Reader
+	var body []byte
 	if payload != nil {
 		b, err := json.Marshal(payload)
 		if err != nil {
 			return err
 		}
-		body = bytes.NewReader(b)
+		body = b
 	}
 
 	doOnce := func() (*http.Response, []byte, error) {
-		req, err := http.NewRequestWithContext(ctx, method, full, body)
+		req, err := http.NewRequestWithContext(ctx, method, full, bytes.NewReader(body))
 		if err != nil {
 			return nil, nil, err
 		}
@@ -173,14 +191,9 @@ func (c *Client) requestJSON(method, path string, query url.Values, payload any,
 	}
 
 	// auto re-login on 401
-	if resp.StatusCode == http.StatusUnauthorized {
+	if resp.StatusCode == http.StatusUnauthorized && c.getToken() != "" && path != "/auth/logout" {
 		if err := c.Login(ctx); err != nil {
 			return err
-		}
-		// reset body reader for retry (اگر payload داشت)
-		if payload != nil {
-			b, _ := json.Marshal(payload)
-			body = bytes.NewReader(b)
 		}
 		resp, raw, err = doOnce()
 		if err != nil {

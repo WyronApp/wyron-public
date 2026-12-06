@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	pb "github.com/wyronapp/wyron-public/golang-client/grpc/proto"
+	"github.com/wyronapp/wyron-public/golang-client/wgconfig"
 )
 
 var (
@@ -18,10 +19,15 @@ type ServerResolver interface {
 }
 
 type PeerState struct {
-	ServerID       string
-	Interface      string
-	AllowedAddress string
-	PrivateKey     string
+	ServerID            string
+	Interface           string
+	AllowedAddress      string
+	PrivateKey          string
+	EndpointAddress     string
+	InterfacePublicKey  string
+	DNS                 string
+	MTU                 int32
+	PersistentKeepalive *int32
 
 	client *Client
 }
@@ -53,6 +59,10 @@ type User struct {
 	Active           bool
 	TrafficLimit     uint64
 	Usage            uint64
+	TotalUsage       uint64
+	OnHoldSeconds    int32
+	HoldStartedAt    int64
+	FixedExpiresAt   int64
 	DurationSeconds  int32
 	CreatedAt        int64
 	FirstConnectedAt int64
@@ -96,10 +106,15 @@ func (c *Client) parseUser(u *pb.User) *User {
 	peers := make([]*PeerState, 0, len(u.GetPeers()))
 	for _, p := range u.GetPeers() {
 		peer := PeerState{
-			ServerID:       p.GetServerId(),
-			Interface:      p.GetInterface(),
-			AllowedAddress: p.GetAllowedAddress(),
-			PrivateKey:     p.GetPrivateKey(),
+			ServerID:            p.GetServerId(),
+			Interface:           p.GetInterface(),
+			AllowedAddress:      p.GetAllowedAddress(),
+			PrivateKey:          p.GetPrivateKey(),
+			EndpointAddress:     p.GetEndpointAddress(),
+			InterfacePublicKey:  p.GetInterfacePublicKey(),
+			DNS:                 p.GetDns(),
+			MTU:                 p.GetMtu(),
+			PersistentKeepalive: p.PersistentKeepalive,
 		}
 
 		peer.client = c
@@ -113,6 +128,10 @@ func (c *Client) parseUser(u *pb.User) *User {
 		Active:           u.GetActive(),
 		TrafficLimit:     u.GetTrafficLimit(),
 		Usage:            u.GetUsage(),
+		TotalUsage:       u.GetTotalUsage(),
+		OnHoldSeconds:    u.GetOnHoldSeconds(),
+		HoldStartedAt:    u.GetHoldStartedAt(),
+		FixedExpiresAt:   u.GetFixedExpiresAt(),
 		DurationSeconds:  u.GetDurationSeconds(),
 		CreatedAt:        u.GetCreatedAt(),
 		FirstConnectedAt: u.GetFirstConnectedAt(),
@@ -154,6 +173,10 @@ func (p *PeerState) GenerateConfig() (string, error) {
 		return "", ErrInterfaceMissingKey
 	}
 
+	if p.EndpointAddress != "" && p.InterfacePublicKey != "" {
+		return wgconfig.Generate(p.AllowedAddress, p.PrivateKey, p.DNS, p.EndpointAddress, p.InterfacePublicKey, int(p.MTU), p.persistentKeepaliveValue()), nil
+	}
+
 	iface, err := p.resolveInterface()
 	if err != nil {
 		return "", err
@@ -185,4 +208,12 @@ PublicKey = %s
 	)
 
 	return cfg, nil
+}
+
+func (p *PeerState) persistentKeepaliveValue() *int {
+	if p.PersistentKeepalive == nil {
+		return nil
+	}
+	value := int(*p.PersistentKeepalive)
+	return &value
 }

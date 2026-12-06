@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package auth;
 
-option go_package = "wyron-panel/api/grpc/proto";
+option go_package = "github.com/wyronapp/wyron-public/golang-client/grpc/proto";
 import "google/protobuf/empty.proto";
 
 message LoginRequest {
@@ -20,11 +20,15 @@ message CreateAdminRequest {
 }
 
 message MeResponse {
+  bool full_access = 2;
+  repeated string permissions = 3;
+  bool owner = 4;
   string username = 1;
 }
 
 service AuthService {
   rpc Login (LoginRequest) returns (LoginResponse);
   rpc CreateAdmin (CreateAdminRequest) returns (google.protobuf.Empty);
+  rpc Logout (google.protobuf.Empty) returns (google.protobuf.Empty);
   rpc Me (google.protobuf.Empty) returns (MeResponse);
 }

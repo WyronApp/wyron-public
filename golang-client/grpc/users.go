@@ -155,3 +155,19 @@ func (c *Client) RevokeSubToken(userKey string) (*User, error) {
 	})
 	return out, err
 }
+
+func (c *Client) ListUserAccessOptions() ([]*pb.AccessOption, error) {
+	var options []*pb.AccessOption
+	err := c.call(func(ctx context.Context) error {
+		out, err := c.user.ListAccessOptions(ctx, &emptypb.Empty{})
+		if err != nil {
+			return err
+		}
+
+		options = out.GetOptions()
+
+		return nil
+	})
+
+	return options, err
+}

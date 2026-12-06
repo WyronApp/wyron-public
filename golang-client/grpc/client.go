@@ -142,7 +142,7 @@ func (c *Client) call(fn func(ctx context.Context) error) error {
 	}
 
 	// retry once if unauthenticated
-	if status.Code(err) == codes.Unauthenticated {
+	if status.Code(err) == codes.Unauthenticated && c.getToken() != "" {
 		if lerr := c.Login(ctx); lerr != nil {
 			return lerr
 		}

@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package user;
 
-option go_package = "wyron-panel/api/grpc/proto";
+option go_package = "github.com/wyronapp/wyron-public/golang-client/grpc/proto";
 
 import "google/protobuf/empty.proto";
 
@@ -19,6 +19,10 @@ message User {
   repeated Peer peers = 10;
   string created_by = 11;
   string sub_token = 12;
+  uint64 total_usage = 13;
+  int32 on_hold_seconds = 14;
+  int64 hold_started_at = 15;
+  int64 fixed_expires_at = 16;
 }
 
 message Peer {
@@ -26,6 +30,11 @@ message Peer {
   string interface = 2;
   string private_key = 3;
   string allowed_address = 4;
+  int32 mtu = 5;
+  optional int32 persistent_keepalive = 6;
+  string endpoint_address = 7;
+  string interface_public_key = 8;
+  string dns = 9;
 }
 
 message UserKeyRequest {
@@ -43,6 +52,8 @@ message CreateUserRequest {
   int32 duration_seconds = 3;
   int64 social_id = 4;
   repeated AccessRequest server_access = 5;
+  int32 on_hold_seconds = 6;
+  int64 fixed_expires_at = 7;
 }
 
 message EditUserRequest {
@@ -51,6 +62,9 @@ message EditUserRequest {
   optional uint64 traffic_limit = 2;
   optional int32 duration_seconds = 3;
   optional int64 social_id = 4;
+  repeated AccessRequest server_access = 5;
+  optional int32 on_hold_seconds = 6;
+  optional int64 fixed_expires_at = 7;
 }
 
 message ListUsersRequest {
@@ -62,7 +76,6 @@ message ListUsersRequest {
   string sort = 6;
   string order = 7;
 }
-
 
 message ListUsersResponse {
   int64 count = 1;
@@ -81,7 +94,23 @@ message MetricsResponse {
   uint64 total_traffic_limit = 7;
 }
 
+message AccessInterface {
+  string name = 1;
+  string display_name = 2;
+}
+
+message AccessOption {
+  string name = 1;
+  string display_name = 2;
+  repeated AccessInterface interfaces = 3;
+}
+
+message ListAccessOptionsResponse {
+  repeated AccessOption options = 1;
+}
+
 service UserService {
+  rpc ListAccessOptions (google.protobuf.Empty) returns (ListAccessOptionsResponse);
   rpc Create (CreateUserRequest) returns (User);
   rpc Get (UserKeyRequest) returns (User);
   rpc Edit (EditUserRequest) returns (User);

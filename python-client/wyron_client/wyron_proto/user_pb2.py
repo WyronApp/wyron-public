@@ -25,32 +25,38 @@ _sym_db = _symbol_database.Default()
 from google.protobuf import empty_pb2 as google_dot_protobuf_dot_empty__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\nuser.proto\x12\x04user\x1a\x1bgoogle/protobuf/empty.proto\"\x88\x02\n\x04User\x12\x10\n\x08user_key\x18\x01 \x01(\t\x12\x12\n\ncreated_at\x18\x02 \x01(\x03\x12\x1a\n\x12\x66irst_connected_at\x18\x03 \x01(\x03\x12\x19\n\x11last_connected_at\x18\x04 \x01(\x03\x12\r\n\x05usage\x18\x05 \x01(\x04\x12\x15\n\rtraffic_limit\x18\x06 \x01(\x04\x12\x18\n\x10\x64uration_seconds\x18\x07 \x01(\x05\x12\x11\n\tsocial_id\x18\x08 \x01(\x03\x12\x0e\n\x06\x61\x63tive\x18\t \x01(\x08\x12\x19\n\x05peers\x18\n \x03(\x0b\x32\n.user.Peer\x12\x12\n\ncreated_by\x18\x0b \x01(\t\x12\x11\n\tsub_token\x18\x0c \x01(\t\"Z\n\x04Peer\x12\x11\n\tserver_id\x18\x01 \x01(\t\x12\x11\n\tinterface\x18\x02 \x01(\t\x12\x13\n\x0bprivate_key\x18\x03 \x01(\t\x12\x17\n\x0f\x61llowed_address\x18\x04 \x01(\t\"\"\n\x0eUserKeyRequest\x12\x10\n\x08user_key\x18\x01 \x01(\t\"6\n\rAccessRequest\x12\x11\n\tserver_id\x18\x01 \x01(\t\x12\x12\n\ninterfaces\x18\x02 \x03(\t\"\x95\x01\n\x11\x43reateUserRequest\x12\x10\n\x08user_key\x18\x01 \x01(\t\x12\x15\n\rtraffic_limit\x18\x02 \x01(\x04\x12\x18\n\x10\x64uration_seconds\x18\x03 \x01(\x05\x12\x11\n\tsocial_id\x18\x04 \x01(\x03\x12*\n\rserver_access\x18\x05 \x03(\x0b\x32\x13.user.AccessRequest\"\xab\x01\n\x0f\x45\x64itUserRequest\x12\x10\n\x08user_key\x18\x01 \x01(\t\x12\x1a\n\rtraffic_limit\x18\x02 \x01(\x04H\x00\x88\x01\x01\x12\x1d\n\x10\x64uration_seconds\x18\x03 \x01(\x05H\x01\x88\x01\x01\x12\x16\n\tsocial_id\x18\x04 \x01(\x03H\x02\x88\x01\x01\x42\x10\n\x0e_traffic_limitB\x13\n\x11_duration_secondsB\x0c\n\n_social_id\"\xb2\x01\n\x10ListUsersRequest\x12\x16\n\tsocial_id\x18\x01 \x01(\x03H\x00\x88\x01\x01\x12\x13\n\x06status\x18\x02 \x01(\tH\x01\x88\x01\x01\x12\x13\n\x06search\x18\x03 \x01(\tH\x02\x88\x01\x01\x12\r\n\x05limit\x18\x04 \x01(\x05\x12\x0c\n\x04skip\x18\x05 \x01(\x05\x12\x0c\n\x04sort\x18\x06 \x01(\t\x12\r\n\x05order\x18\x07 \x01(\tB\x0c\n\n_social_idB\t\n\x07_statusB\t\n\x07_search\"Z\n\x11ListUsersResponse\x12\r\n\x05\x63ount\x18\x01 \x01(\x03\x12\r\n\x05limit\x18\x02 \x01(\x03\x12\x0c\n\x04skip\x18\x03 \x01(\x03\x12\x19\n\x05users\x18\x04 \x03(\x0b\x32\n.user.User\"\xb4\x01\n\x0fMetricsResponse\x12\x13\n\x0btotal_users\x18\x01 \x01(\x03\x12\x14\n\x0c\x61\x63tive_users\x18\x02 \x01(\x03\x12\x16\n\x0e\x64isabled_users\x18\x03 \x01(\x03\x12\x15\n\rexpired_users\x18\x04 \x01(\x03\x12\x15\n\rlimited_users\x18\x05 \x01(\x03\x12\x13\n\x0btotal_usage\x18\x06 \x01(\x04\x12\x1b\n\x13total_traffic_limit\x18\x07 \x01(\x04\x32\x9c\x04\n\x0bUserService\x12-\n\x06\x43reate\x12\x17.user.CreateUserRequest\x1a\n.user.User\x12\'\n\x03Get\x12\x14.user.UserKeyRequest\x1a\n.user.User\x12)\n\x04\x45\x64it\x12\x15.user.EditUserRequest\x1a\n.user.User\x12\x36\n\x06\x44\x65lete\x12\x14.user.UserKeyRequest\x1a\x16.google.protobuf.Empty\x12\x36\n\x06\x45nable\x12\x14.user.UserKeyRequest\x1a\x16.google.protobuf.Empty\x12\x37\n\x07\x44isable\x12\x14.user.UserKeyRequest\x1a\x16.google.protobuf.Empty\x12:\n\nResetUsage\x12\x14.user.UserKeyRequest\x1a\x16.google.protobuf.Empty\x12\x37\n\x04List\x12\x16.user.ListUsersRequest\x1a\x17.user.ListUsersResponse\x12\x38\n\x07Metrics\x12\x16.google.protobuf.Empty\x1a\x15.user.MetricsResponse\x12\x32\n\x0eRevokeSubToken\x12\x14.user.UserKeyRequest\x1a\n.user.UserB\x1cZ\x1awyron-panel/api/grpc/protob\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\nuser.proto\x12\x04user\x1a\x1bgoogle/protobuf/empty.proto\"\xe9\x02\n\x04User\x12\x10\n\x08user_key\x18\x01 \x01(\t\x12\x12\n\ncreated_at\x18\x02 \x01(\x03\x12\x1a\n\x12\x66irst_connected_at\x18\x03 \x01(\x03\x12\x19\n\x11last_connected_at\x18\x04 \x01(\x03\x12\r\n\x05usage\x18\x05 \x01(\x04\x12\x15\n\rtraffic_limit\x18\x06 \x01(\x04\x12\x18\n\x10\x64uration_seconds\x18\x07 \x01(\x05\x12\x11\n\tsocial_id\x18\x08 \x01(\x03\x12\x0e\n\x06\x61\x63tive\x18\t \x01(\x08\x12\x19\n\x05peers\x18\n \x03(\x0b\x32\n.user.Peer\x12\x12\n\ncreated_by\x18\x0b \x01(\t\x12\x11\n\tsub_token\x18\x0c \x01(\t\x12\x13\n\x0btotal_usage\x18\r \x01(\x04\x12\x17\n\x0fon_hold_seconds\x18\x0e \x01(\x05\x12\x17\n\x0fhold_started_at\x18\x0f \x01(\x03\x12\x18\n\x10\x66ixed_expires_at\x18\x10 \x01(\x03\"\xe8\x01\n\x04Peer\x12\x11\n\tserver_id\x18\x01 \x01(\t\x12\x11\n\tinterface\x18\x02 \x01(\t\x12\x13\n\x0bprivate_key\x18\x03 \x01(\t\x12\x17\n\x0f\x61llowed_address\x18\x04 \x01(\t\x12\x0b\n\x03mtu\x18\x05 \x01(\x05\x12!\n\x14persistent_keepalive\x18\x06 \x01(\x05H\x00\x88\x01\x01\x12\x18\n\x10\x65ndpoint_address\x18\x07 \x01(\t\x12\x1c\n\x14interface_public_key\x18\x08 \x01(\t\x12\x0b\n\x03\x64ns\x18\t \x01(\tB\x17\n\x15_persistent_keepalive\"\"\n\x0eUserKeyRequest\x12\x10\n\x08user_key\x18\x01 \x01(\t\"6\n\rAccessRequest\x12\x11\n\tserver_id\x18\x01 \x01(\t\x12\x12\n\ninterfaces\x18\x02 \x03(\t\"\xc8\x01\n\x11\x43reateUserRequest\x12\x10\n\x08user_key\x18\x01 \x01(\t\x12\x15\n\rtraffic_limit\x18\x02 \x01(\x04\x12\x18\n\x10\x64uration_seconds\x18\x03 \x01(\x05\x12\x11\n\tsocial_id\x18\x04 \x01(\x03\x12*\n\rserver_access\x18\x05 \x03(\x0b\x32\x13.user.AccessRequest\x12\x17\n\x0fon_hold_seconds\x18\x06 \x01(\x05\x12\x18\n\x10\x66ixed_expires_at\x18\x07 \x01(\x03\"\xbd\x02\n\x0f\x45\x64itUserRequest\x12\x10\n\x08user_key\x18\x01 \x01(\t\x12\x1a\n\rtraffic_limit\x18\x02 \x01(\x04H\x00\x88\x01\x01\x12\x1d\n\x10\x64uration_seconds\x18\x03 \x01(\x05H\x01\x88\x01\x01\x12\x16\n\tsocial_id\x18\x04 \x01(\x03H\x02\x88\x01\x01\x12*\n\rserver_access\x18\x05 \x03(\x0b\x32\x13.user.AccessRequest\x12\x1c\n\x0fon_hold_seconds\x18\x06 \x01(\x05H\x03\x88\x01\x01\x12\x1d\n\x10\x66ixed_expires_at\x18\x07 \x01(\x03H\x04\x88\x01\x01\x42\x10\n\x0e_traffic_limitB\x13\n\x11_duration_secondsB\x0c\n\n_social_idB\x12\n\x10_on_hold_secondsB\x13\n\x11_fixed_expires_at\"\xb2\x01\n\x10ListUsersRequest\x12\x16\n\tsocial_id\x18\x01 \x01(\x03H\x00\x88\x01\x01\x12\x13\n\x06status\x18\x02 \x01(\tH\x01\x88\x01\x01\x12\x13\n\x06search\x18\x03 \x01(\tH\x02\x88\x01\x01\x12\r\n\x05limit\x18\x04 \x01(\x05\x12\x0c\n\x04skip\x18\x05 \x01(\x05\x12\x0c\n\x04sort\x18\x06 \x01(\t\x12\r\n\x05order\x18\x07 \x01(\tB\x0c\n\n_social_idB\t\n\x07_statusB\t\n\x07_search\"Z\n\x11ListUsersResponse\x12\r\n\x05\x63ount\x18\x01 \x01(\x03\x12\r\n\x05limit\x18\x02 \x01(\x03\x12\x0c\n\x04skip\x18\x03 \x01(\x03\x12\x19\n\x05users\x18\x04 \x03(\x0b\x32\n.user.User\"\xb4\x01\n\x0fMetricsResponse\x12\x13\n\x0btotal_users\x18\x01 \x01(\x03\x12\x14\n\x0c\x61\x63tive_users\x18\x02 \x01(\x03\x12\x16\n\x0e\x64isabled_users\x18\x03 \x01(\x03\x12\x15\n\rexpired_users\x18\x04 \x01(\x03\x12\x15\n\rlimited_users\x18\x05 \x01(\x03\x12\x13\n\x0btotal_usage\x18\x06 \x01(\x04\x12\x1b\n\x13total_traffic_limit\x18\x07 \x01(\x04\"5\n\x0f\x41\x63\x63\x65ssInterface\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x14\n\x0c\x64isplay_name\x18\x02 \x01(\t\"]\n\x0c\x41\x63\x63\x65ssOption\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x14\n\x0c\x64isplay_name\x18\x02 \x01(\t\x12)\n\ninterfaces\x18\x03 \x03(\x0b\x32\x15.user.AccessInterface\"@\n\x19ListAccessOptionsResponse\x12#\n\x07options\x18\x01 \x03(\x0b\x32\x12.user.AccessOption2\xea\x04\n\x0bUserService\x12L\n\x11ListAccessOptions\x12\x16.google.protobuf.Empty\x1a\x1f.user.ListAccessOptionsResponse\x12-\n\x06\x43reate\x12\x17.user.CreateUserRequest\x1a\n.user.User\x12\'\n\x03Get\x12\x14.user.UserKeyRequest\x1a\n.user.User\x12)\n\x04\x45\x64it\x12\x15.user.EditUserRequest\x1a\n.user.User\x12\x36\n\x06\x44\x65lete\x12\x14.user.UserKeyRequest\x1a\x16.google.protobuf.Empty\x12\x36\n\x06\x45nable\x12\x14.user.UserKeyRequest\x1a\x16.google.protobuf.Empty\x12\x37\n\x07\x44isable\x12\x14.user.UserKeyRequest\x1a\x16.google.protobuf.Empty\x12:\n\nResetUsage\x12\x14.user.UserKeyRequest\x1a\x16.google.protobuf.Empty\x12\x37\n\x04List\x12\x16.user.ListUsersRequest\x1a\x17.user.ListUsersResponse\x12\x38\n\x07Metrics\x12\x16.google.protobuf.Empty\x1a\x15.user.MetricsResponse\x12\x32\n\x0eRevokeSubToken\x12\x14.user.UserKeyRequest\x1a\n.user.UserB;Z9github.com/wyronapp/wyron-public/golang-client/grpc/protob\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'user_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
-  _globals['DESCRIPTOR']._serialized_options = b'Z\032wyron-panel/api/grpc/proto'
+  _globals['DESCRIPTOR']._serialized_options = b'Z9github.com/wyronapp/wyron-public/golang-client/grpc/proto'
   _globals['_USER']._serialized_start=50
-  _globals['_USER']._serialized_end=314
-  _globals['_PEER']._serialized_start=316
-  _globals['_PEER']._serialized_end=406
-  _globals['_USERKEYREQUEST']._serialized_start=408
-  _globals['_USERKEYREQUEST']._serialized_end=442
-  _globals['_ACCESSREQUEST']._serialized_start=444
-  _globals['_ACCESSREQUEST']._serialized_end=498
-  _globals['_CREATEUSERREQUEST']._serialized_start=501
-  _globals['_CREATEUSERREQUEST']._serialized_end=650
-  _globals['_EDITUSERREQUEST']._serialized_start=653
-  _globals['_EDITUSERREQUEST']._serialized_end=824
-  _globals['_LISTUSERSREQUEST']._serialized_start=827
-  _globals['_LISTUSERSREQUEST']._serialized_end=1005
-  _globals['_LISTUSERSRESPONSE']._serialized_start=1007
-  _globals['_LISTUSERSRESPONSE']._serialized_end=1097
-  _globals['_METRICSRESPONSE']._serialized_start=1100
-  _globals['_METRICSRESPONSE']._serialized_end=1280
-  _globals['_USERSERVICE']._serialized_start=1283
-  _globals['_USERSERVICE']._serialized_end=1823
+  _globals['_USER']._serialized_end=411
+  _globals['_PEER']._serialized_start=414
+  _globals['_PEER']._serialized_end=646
+  _globals['_USERKEYREQUEST']._serialized_start=648
+  _globals['_USERKEYREQUEST']._serialized_end=682
+  _globals['_ACCESSREQUEST']._serialized_start=684
+  _globals['_ACCESSREQUEST']._serialized_end=738
+  _globals['_CREATEUSERREQUEST']._serialized_start=741
+  _globals['_CREATEUSERREQUEST']._serialized_end=941
+  _globals['_EDITUSERREQUEST']._serialized_start=944
+  _globals['_EDITUSERREQUEST']._serialized_end=1261
+  _globals['_LISTUSERSREQUEST']._serialized_start=1264
+  _globals['_LISTUSERSREQUEST']._serialized_end=1442
+  _globals['_LISTUSERSRESPONSE']._serialized_start=1444
+  _globals['_LISTUSERSRESPONSE']._serialized_end=1534
+  _globals['_METRICSRESPONSE']._serialized_start=1537
+  _globals['_METRICSRESPONSE']._serialized_end=1717
+  _globals['_ACCESSINTERFACE']._serialized_start=1719
+  _globals['_ACCESSINTERFACE']._serialized_end=1772
+  _globals['_ACCESSOPTION']._serialized_start=1774
+  _globals['_ACCESSOPTION']._serialized_end=1867
+  _globals['_LISTACCESSOPTIONSRESPONSE']._serialized_start=1869
+  _globals['_LISTACCESSOPTIONSRESPONSE']._serialized_end=1933
+  _globals['_USERSERVICE']._serialized_start=1936
+  _globals['_USERSERVICE']._serialized_end=2554
 # @@protoc_insertion_point(module_scope)

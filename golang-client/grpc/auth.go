@@ -29,20 +29,20 @@ func (c *Client) Login(ctx context.Context) error {
 	return nil
 }
 
-func (c *Client) Me() (string, error) {
-	var username string
+func (c *Client) Me() (*pb.MeResponse, error) {
+	var user *pb.MeResponse
 	err := c.call(func(ctx context.Context) error {
 		res, err := c.auth.Me(ctx, &emptypb.Empty{})
 		if err != nil {
 			return err
 		}
-		username = res.GetUsername()
+		user = res
 		return nil
 	})
-	return username, err
+	return user, err
 }
 
-func (c *Client) CreateAdmin(username, password string) error {
+func (c *Client) CreateReseller(username, password string) error {
 	return c.call(func(ctx context.Context) error {
 		_, err := c.auth.CreateAdmin(ctx, &pb.CreateAdminRequest{
 			Username: username,
@@ -50,4 +50,20 @@ func (c *Client) CreateAdmin(username, password string) error {
 		})
 		return err
 	})
+}
+
+func (c *Client) Logout() error {
+	c.loginMu.Lock()
+	defer c.loginMu.Unlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), c.cfg.Timeout)
+	defer cancel()
+
+	if _, err := c.auth.Logout(c.withAuth(ctx), &emptypb.Empty{}); err != nil {
+		return err
+	}
+
+	c.setToken("")
+
+	return nil
 }
