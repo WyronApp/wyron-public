@@ -280,6 +280,12 @@
                         "schema": {
                             "$ref": "#/definitions/auth.ErrorResponse"
                         }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/auth.ErrorResponse"
+                        }
                     }
                 }
             }
@@ -630,6 +636,64 @@
                     },
                     "500": {
                         "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/nodes/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Remove the node identity and its Access Server while retaining peer history.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "nodes"
+                ],
+                "summary": "Delete Node",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Node ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.RevokeNodeResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
                         "schema": {
                             "$ref": "#/definitions/commons.ErrRes"
                         }
@@ -1327,6 +1391,111 @@
                 }
             }
         },
+        "/servers/{id}/interfaces/{name}/device": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "servers"
+                ],
+                "summary": "Read the live WireGuard interface MTU",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Server ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Interface name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.InterfaceDeviceResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/servers/{id}/interfaces/{name}/mirror-targets": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "servers"
+                ],
+                "summary": "List existing destination interfaces and known peer conflicts",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Source server ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Source interface name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Destination server ID",
+                        "name": "target",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.MirrorTargets"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
         "/servers/{id}/interfaces/{name}/mirrors": {
             "post": {
                 "security": [
@@ -1450,6 +1619,63 @@
                 }
             }
         },
+        "/servers/{id}/node-name": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "servers"
+                ],
+                "summary": "Change the display name of a Linux Node server",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Access Server identity",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Display name",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.RenameNodeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
         "/sub/{token}": {
             "get": {
                 "description": "Returns user subscription details using token (public endpoint)",
@@ -1484,6 +1710,56 @@
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/tools/delete-interface-peers": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "tools"
+                ],
+                "summary": "Delete peer records and live peers for one interface",
+                "parameters": [
+                    {
+                        "description": "Interface and typed confirmation",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/tools.DeleteInterfacePeersRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/user.InterfacePeerDeletion"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/commons.ErrRes"
                         }
@@ -1594,6 +1870,94 @@
                 }
             }
         },
+        "/tools/interface-peer-records": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "tools"
+                ],
+                "summary": "Compare saved peer records with the device",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Server ID",
+                        "name": "server_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Interface name",
+                        "name": "interface",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/user.InterfacePeerStatus"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/tools/interface-peer-targets": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "tools"
+                ],
+                "summary": "List server and interface pairs with saved peer records",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/user.InterfacePeerTarget"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/commons.ErrRes"
+                        }
+                    }
+                }
+            }
+        },
         "/tools/logs": {
             "get": {
                 "security": [
@@ -1629,13 +1993,19 @@
                     },
                     {
                         "type": "string",
-                        "description": "Inclusive server time HH:MM",
+                        "description": "IANA timezone for the date and time filters, defaults to server timezone",
+                        "name": "timezone",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Inclusive local time HH:MM",
                         "name": "from_time",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Exclusive server time HH:MM",
+                        "description": "Exclusive local time HH:MM",
                         "name": "until_time",
                         "in": "query"
                     }
@@ -1999,7 +2369,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "With require_empty_target, report when confirmation is needed before writing to an occupied destination.",
+                "description": "A deleted source server or interface can be used if the panel still has its saved peer records.\nWith require_empty_target, report when confirmation is needed before writing to an occupied destination.\nWith reassign_conflicting_ips, allocate a new IP only for peers whose valid source IP cannot be reused.\nWith regenerate_conflicting_keys, generate a new key pair only when the original is missing, invalid, or in use on the destination.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2044,7 +2414,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Returns user statistics calculated from all users",
+                "description": "Returns user statistics for the authenticated user scope",
                 "consumes": [
                     "application/json"
                 ],
@@ -2614,13 +2984,25 @@
         "auth.MeResponse": {
             "type": "object",
             "properties": {
+                "block_mirrors": {
+                    "type": "boolean"
+                },
                 "full_access": {
                     "type": "boolean"
+                },
+                "missing_permissions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "ok": {
                     "type": "boolean"
                 },
                 "owner": {
+                    "type": "boolean"
+                },
+                "paused": {
                     "type": "boolean"
                 },
                 "permissions": {
@@ -2955,6 +3337,9 @@
                 "mirror_removing": {
                     "type": "boolean"
                 },
+                "mirror_source_interface": {
+                    "type": "string"
+                },
                 "mirror_source_server": {
                     "type": "string"
                 },
@@ -3057,6 +3442,9 @@
         "server.AddMirrorRequest": {
             "type": "object",
             "properties": {
+                "target_interface": {
+                    "type": "string"
+                },
                 "target_server_id": {
                     "type": "string"
                 }
@@ -3072,6 +3460,28 @@
                 "ok": {
                     "type": "boolean",
                     "example": true
+                }
+            }
+        },
+        "server.ExistingMirrorTarget": {
+            "type": "object",
+            "properties": {
+                "display_name": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "problem": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.InterfaceDeviceResponse": {
+            "type": "object",
+            "properties": {
+                "mtu": {
+                    "type": "integer"
                 }
             }
         },
@@ -3135,6 +3545,20 @@
                 "ok": {
                     "type": "boolean",
                     "example": true
+                }
+            }
+        },
+        "server.MirrorTargets": {
+            "type": "object",
+            "properties": {
+                "discovery_error": {
+                    "type": "string"
+                },
+                "interfaces": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.ExistingMirrorTarget"
+                    }
                 }
             }
         },
@@ -3331,6 +3755,14 @@
                 }
             }
         },
+        "server.RenameNodeRequest": {
+            "type": "object",
+            "properties": {
+                "display_name": {
+                    "type": "string"
+                }
+            }
+        },
         "server.ResourceSample": {
             "type": "object",
             "properties": {
@@ -3345,6 +3777,9 @@
                 },
                 "status": {
                     "type": "string"
+                },
+                "uptime_seconds": {
+                    "type": "integer"
                 }
             }
         },
@@ -3433,6 +3868,23 @@
                 }
             }
         },
+        "tools.DeleteInterfacePeersRequest": {
+            "type": "object",
+            "properties": {
+                "confirmation": {
+                    "type": "string"
+                },
+                "interface": {
+                    "type": "string"
+                },
+                "records_only": {
+                    "type": "boolean"
+                },
+                "server_id": {
+                    "type": "string"
+                }
+            }
+        },
         "tools.UsageHistoryResponse": {
             "type": "object",
             "properties": {
@@ -3463,6 +3915,20 @@
                 "server_id": {
                     "type": "string",
                     "example": "router-1"
+                }
+            }
+        },
+        "user.CloneInterfaceAddressChange": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "previous_address": {
+                    "type": "string"
+                },
+                "user_key": {
+                    "type": "string"
                 }
             }
         },
@@ -3498,6 +3964,18 @@
                 "failed": {
                     "type": "integer"
                 },
+                "reassigned": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/user.CloneInterfaceAddressChange"
+                    }
+                },
+                "regenerated_keys": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "target_users": {
                     "type": "integer"
                 },
@@ -3509,6 +3987,12 @@
         "user.CloneInterfaceUsersRequest": {
             "type": "object",
             "properties": {
+                "reassign_conflicting_ips": {
+                    "type": "boolean"
+                },
+                "regenerate_conflicting_keys": {
+                    "type": "boolean"
+                },
                 "require_empty_target": {
                     "type": "boolean"
                 },
@@ -3608,6 +4092,9 @@
                         "$ref": "#/definitions/models.PeerState"
                     }
                 },
+                "policy_paused": {
+                    "type": "boolean"
+                },
                 "social_id": {
                     "type": "integer"
                 },
@@ -3651,6 +4138,45 @@
                 },
                 "traffic_limit": {
                     "type": "integer"
+                }
+            }
+        },
+        "user.InterfacePeerDeletion": {
+            "type": "object",
+            "properties": {
+                "live_removed": {
+                    "type": "integer"
+                },
+                "records_removed": {
+                    "type": "integer"
+                }
+            }
+        },
+        "user.InterfacePeerStatus": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "user_key": {
+                    "type": "string"
+                }
+            }
+        },
+        "user.InterfacePeerTarget": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "interface": {
+                    "type": "string"
+                },
+                "server_id": {
+                    "type": "string"
                 }
             }
         },

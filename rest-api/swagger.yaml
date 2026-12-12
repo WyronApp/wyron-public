@@ -96,11 +96,19 @@ definitions:
     type: object
   auth.MeResponse:
     properties:
+      block_mirrors:
+        type: boolean
       full_access:
         type: boolean
+      missing_permissions:
+        items:
+          type: string
+        type: array
       ok:
         type: boolean
       owner:
+        type: boolean
+      paused:
         type: boolean
       permissions:
         items:
@@ -320,6 +328,8 @@ definitions:
         type: string
       mirror_removing:
         type: boolean
+      mirror_source_interface:
+        type: string
       mirror_source_server:
         type: string
       mirror_status:
@@ -386,6 +396,8 @@ definitions:
     type: object
   server.AddMirrorRequest:
     properties:
+      target_interface:
+        type: string
       target_server_id:
         type: string
     type: object
@@ -397,6 +409,20 @@ definitions:
       ok:
         example: true
         type: boolean
+    type: object
+  server.ExistingMirrorTarget:
+    properties:
+      display_name:
+        type: string
+      name:
+        type: string
+      problem:
+        type: string
+    type: object
+  server.InterfaceDeviceResponse:
+    properties:
+      mtu:
+        type: integer
     type: object
   server.InterfaceExport:
     properties:
@@ -438,6 +464,15 @@ definitions:
       ok:
         example: true
         type: boolean
+    type: object
+  server.MirrorTargets:
+    properties:
+      discovery_error:
+        type: string
+      interfaces:
+        items:
+          $ref: '#/definitions/server.ExistingMirrorTarget'
+        type: array
     type: object
   server.NodeInvite:
     properties:
@@ -565,6 +600,11 @@ definitions:
       trust_certificate:
         type: string
     type: object
+  server.RenameNodeRequest:
+    properties:
+      display_name:
+        type: string
+    type: object
   server.ResourceSample:
     properties:
       cpu_percent:
@@ -575,6 +615,8 @@ definitions:
         type: integer
       status:
         type: string
+      uptime_seconds:
+        type: integer
     type: object
   server.Response:
     properties:
@@ -632,6 +674,17 @@ definitions:
         example: true
         type: boolean
     type: object
+  tools.DeleteInterfacePeersRequest:
+    properties:
+      confirmation:
+        type: string
+      interface:
+        type: string
+      records_only:
+        type: boolean
+      server_id:
+        type: string
+    type: object
   tools.UsageHistoryResponse:
     properties:
       events:
@@ -652,6 +705,15 @@ definitions:
         type: array
       server_id:
         example: router-1
+        type: string
+    type: object
+  user.CloneInterfaceAddressChange:
+    properties:
+      address:
+        type: string
+      previous_address:
+        type: string
+      user_key:
         type: string
     type: object
   user.CloneInterfaceUserFailure:
@@ -675,6 +737,14 @@ definitions:
         type: integer
       failed:
         type: integer
+      reassigned:
+        items:
+          $ref: '#/definitions/user.CloneInterfaceAddressChange'
+        type: array
+      regenerated_keys:
+        items:
+          type: string
+        type: array
       target_users:
         type: integer
       total:
@@ -682,6 +752,10 @@ definitions:
     type: object
   user.CloneInterfaceUsersRequest:
     properties:
+      reassign_conflicting_ips:
+        type: boolean
+      regenerate_conflicting_keys:
+        type: boolean
       require_empty_target:
         type: boolean
       source_interface:
@@ -749,6 +823,8 @@ definitions:
         items:
           $ref: '#/definitions/models.PeerState'
         type: array
+      policy_paused:
+        type: boolean
       social_id:
         type: integer
       sub_token:
@@ -778,6 +854,31 @@ definitions:
         type: integer
       traffic_limit:
         type: integer
+    type: object
+  user.InterfacePeerDeletion:
+    properties:
+      live_removed:
+        type: integer
+      records_removed:
+        type: integer
+    type: object
+  user.InterfacePeerStatus:
+    properties:
+      address:
+        type: string
+      status:
+        type: string
+      user_key:
+        type: string
+    type: object
+  user.InterfacePeerTarget:
+    properties:
+      count:
+        type: integer
+      interface:
+        type: string
+      server_id:
+        type: string
     type: object
   user.ListUsersResponse:
     properties:
@@ -1077,6 +1178,10 @@ paths:
           description: Unauthorized
           schema:
             $ref: '#/definitions/auth.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
       summary: Admin login
       tags:
       - auth
@@ -1250,6 +1355,44 @@ paths:
       security:
       - BearerAuth: []
       summary: Issue Node
+      tags:
+      - nodes
+  /nodes/{id}:
+    delete:
+      description: Remove the node identity and its Access Server while retaining
+        peer history.
+      parameters:
+      - description: Node ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.RevokeNodeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Delete Node
       tags:
       - nodes
   /nodes/{id}/adopt:
@@ -1728,6 +1871,73 @@ paths:
       summary: Delete WireGuard interface from server
       tags:
       - servers
+  /servers/{id}/interfaces/{name}/device:
+    get:
+      parameters:
+      - description: Server ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Interface name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.InterfaceDeviceResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Read the live WireGuard interface MTU
+      tags:
+      - servers
+  /servers/{id}/interfaces/{name}/mirror-targets:
+    get:
+      parameters:
+      - description: Source server ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Source interface name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Destination server ID
+        in: query
+        name: target
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.MirrorTargets'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: List existing destination interfaces and known peer conflicts
+      tags:
+      - servers
   /servers/{id}/interfaces/{name}/mirrors:
     post:
       consumes:
@@ -1807,6 +2017,42 @@ paths:
       summary: Queue removal of an interface mirror
       tags:
       - servers
+  /servers/{id}/node-name:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Access Server identity
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Display name
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/server.RenameNodeRequest'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Change the display name of a Linux Node server
+      tags:
+      - servers
   /servers/resources:
     get:
       produces:
@@ -1854,6 +2100,37 @@ paths:
       summary: Get subscription by token
       tags:
       - subscription
+  /tools/delete-interface-peers:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Interface and typed confirmation
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/tools.DeleteInterfacePeersRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/user.InterfacePeerDeletion'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Delete peer records and live peers for one interface
+      tags:
+      - tools
   /tools/interface-backups:
     get:
       produces:
@@ -1913,6 +2190,61 @@ paths:
       summary: Download a WireGuard interface configuration over HTTPS
       tags:
       - tools
+  /tools/interface-peer-records:
+    get:
+      parameters:
+      - description: Server ID
+        in: query
+        name: server_id
+        required: true
+        type: string
+      - description: Interface name
+        in: query
+        name: interface
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/user.InterfacePeerStatus'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: Compare saved peer records with the device
+      tags:
+      - tools
+  /tools/interface-peer-targets:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/user.InterfacePeerTarget'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/commons.ErrRes'
+      security:
+      - BearerAuth: []
+      summary: List server and interface pairs with saved peer records
+      tags:
+      - tools
   /tools/logs:
     get:
       parameters:
@@ -1928,11 +2260,16 @@ paths:
         in: query
         name: level
         type: string
-      - description: Inclusive server time HH:MM
+      - description: IANA timezone for the date and time filters, defaults to server
+          timezone
+        in: query
+        name: timezone
+        type: string
+      - description: Inclusive local time HH:MM
         in: query
         name: from_time
         type: string
-      - description: Exclusive server time HH:MM
+      - description: Exclusive local time HH:MM
         in: query
         name: until_time
         type: string
@@ -2417,8 +2754,11 @@ paths:
     post:
       consumes:
       - application/json
-      description: With require_empty_target, report when confirmation is needed before
-        writing to an occupied destination.
+      description: |-
+        A deleted source server or interface can be used if the panel still has its saved peer records.
+        With require_empty_target, report when confirmation is needed before writing to an occupied destination.
+        With reassign_conflicting_ips, allocate a new IP only for peers whose valid source IP cannot be reused.
+        With regenerate_conflicting_keys, generate a new key pair only when the original is missing, invalid, or in use on the destination.
       parameters:
       - description: Source and destination
         in: body
@@ -2446,7 +2786,7 @@ paths:
     get:
       consumes:
       - application/json
-      description: Returns user statistics calculated from all users
+      description: Returns user statistics for the authenticated user scope
       produces:
       - application/json
       responses:
